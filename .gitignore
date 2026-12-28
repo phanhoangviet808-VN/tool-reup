@@ -1,0 +1,71 @@
+# ===== Dữ liệu riêng của máy: cài đặt, cookie, hồ sơ Firefox, sổ đã đăng, lịch sử, bộ nhớ dịch, bản xem nhẹ =====
+# Cả thư mục data/ không đưa lên, chỉ trừ font chữ.
+/data/*
+!/data/fonts/
+
+# Lịch sử + thông tin từng video đã tải
+/Video-da-tai/
+
+# ===== Video, âm thanh, file tải dở (ở bất kỳ đâu) =====
+/_mau-long-tieng/
+*.mp4
+*.mkv
+*.mov
+*.avi
+*.webm
+*.m4v
+*.flv
+*.wmv
+*.mp3
+*.m4a
+*.wav
+*.aac
+*.opus
+*.part
+*.ytdl
+
+# ===== Đăng nhập, mật khẩu, khoá =====
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+*cookies*.txt
+cookies.sqlite*
+logins.json
+key4.db
+cert9.db
+*credentials*.json
+client_secret*.json
+token*.json
+*secret*.json
+
+# Hồ sơ trình duyệt
+firefox-*/
+ho-so-firefox/
+User Data/
+
+# ===== Cài đặt cá nhân =====
+settings.json
+settings.local.json
+config.json
+.claude/
+.vscode/
+.idea/
+
+# Ghi chép cá nhân
+giong-doc_*.txt
+
+# ===== File máy tự tạo =====
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.log
+*.tmp
+*.hong
+*.bak
+*.zip
+Thumbs.db
+desktop.ini

@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đăng TikTok</title>
+<style>
+:root{color-scheme:dark;--bg:#0f1115;--panel:#171a21;--panel2:#1e222b;--line:#2a2f3a;--text:#e6e8ee;--muted:#8b93a7;
+--accent:#e5484d;--ok:#4ade80;--ok-soft:#12301d;--warn:#facc15;--warn-soft:#33270b;--bad:#f87171;--bad-soft:#3a1515;--info:#60a5fa;--info-soft:#13233f}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+header{background:var(--panel);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:8px 20px}
+main{max-width:1600px;margin:0 auto;padding:14px 20px 40px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.card h3{margin:0;font-size:15px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:2px 9px;border-radius:999px;white-space:nowrap;background:var(--panel2);color:var(--muted);border:0}
+button.pill{cursor:pointer}
+.ok{background:var(--ok-soft);color:var(--ok)}.warn{background:var(--warn-soft);color:var(--warn)}.bad{background:var(--bad-soft);color:var(--bad)}.info{background:var(--info-soft);color:var(--info)}
+.btn{border:1px solid var(--line);background:var(--panel);padding:6px 12px;border-radius:8px;cursor:pointer}
+.btn:hover{background:var(--panel2)}.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.hint{font-size:12px;color:var(--muted)}
+/* thanh phiên đăng */
+#sess{position:sticky;top:0;z-index:4;margin-bottom:14px}
+.steps{display:flex;gap:6px;margin:10px 0}
+.step{flex:1;text-align:center;font-size:12px;padding:7px 4px;border-radius:8px;background:var(--panel2);color:var(--muted)}
+.step.done{background:var(--ok-soft);color:var(--ok)}.step.now{background:var(--info-soft);color:var(--info);font-weight:600}
+.vids{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:96px;overflow:auto}
+.vid{font-size:12px;padding:3px 8px;border-radius:6px;background:var(--panel2);max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vid.dup{background:var(--bad-soft);color:var(--bad);text-decoration:line-through}
+.alert{background:#b91c1c;color:#fff;border-radius:10px;padding:10px 14px;margin-bottom:10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.alert .btn{background:#fff;color:#b91c1c;border-color:#fff;font-weight:600}
+/* bố cục 2 cột */
+.layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr);gap:14px;align-items:start}
+.right{display:grid;gap:14px;position:sticky;top:190px}
+.chlist{display:grid;gap:8px;margin-top:6px}
+.ch{position:relative;display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1.5px solid var(--line);
+  border-radius:12px;background:var(--panel);flex-wrap:wrap}
+.ch b{font-size:15px}
+.banner{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:10px 14px;margin-bottom:14px}
+.log{background:#0b0d11;color:#d6dae2;font:12px/1.5 Consolas,monospace;border-radius:10px;padding:10px 12px;height:330px;overflow:auto;white-space:pre-wrap;margin-top:8px}
+.log .t{color:#6b7280;margin-right:6px}
+.form{display:grid;gap:8px;margin-top:10px}.form label{display:grid;gap:3px;font-size:12px;color:var(--muted)}
+.form input{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 9px;width:100%}
+details summary{cursor:pointer;font-weight:600}
+#toast{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:9}
+#toast div{background:var(--text);color:var(--panel);padding:9px 14px;border-radius:10px;max-width:380px}
+#toast div.bad{background:#b91c1c;color:#fff}
+@media (max-width:900px){.layout{grid-template-columns:1fr}.right{position:static}.steps{flex-wrap:wrap}.step{flex:1 1 30%}}
+</style>
+</head>
+<body>
+<header>
+  <span class="hint">Giờ Nhật <b id="jst" style="color:var(--text)">--:--</b></span>
+  <span class="pill" id="vpnPill">VPN …</span>
+  <span class="pill" id="netPill">Mạng …</span>
+</header>
+<main>
+  <div class="banner" id="oldBanner" hidden><b>Tool đăng cũ còn đang mở.</b> Đóng cửa sổ đen “Tool dang TikTok V2” đi, vài giây sau trang này
+    tự chép sổ đã đăng + cài đặt sang và dùng được.</div>
+  <div class="banner" id="rootBanner" hidden>
+    Chưa chọn <b>thư mục gốc</b> chứa các thư mục kênh (VD <code>D:\TikTok\Kenh</code>).
+    <button class="btn" id="pickRoot2" style="margin-left:8px">Chọn thư mục gốc</button>
+  </div>
+
+  <!-- THANH PHIÊN ĐĂNG: luôn ở trên cùng -->
+  <div class="card" id="sess">
+    <div class="alert" id="alert" hidden>
+      <b>⛔ Lỗi mạng – đừng bấm lên lịch trên TikTok lúc này</b>
+      <span id="alertMsg" style="flex:1"></span>
+      <button class="btn" id="alertOk">Đã ổn, đăng tiếp</button>
+    </div>
+    <div class="row">
+      <h3 id="sTitle">Chưa mở kênh nào – xuất part xong tool tự mở kênh đó</h3>
+      <span class="hint" id="sProg"></span><span class="sp"></span>
+      <span class="pill" id="locPill">📍 <span id="locText"></span></span>
+      <button class="btn" id="locBtn">Chép địa điểm</button>
+    </div>
+    <div class="steps" id="steps"></div>
+    <div class="row">
+      <span class="hint" id="sMsg" style="flex:1 1 320px"></span>
+      <button class="btn" data-a="folder">📁 Mở thư mục</button>
+      <button class="btn" data-a="studio">↗ Mở TikTok Studio</button>
+      <button class="btn" data-a="retry">↻ Thử lại kênh này</button>
+      <button class="btn" data-a="stop">Dừng</button>
+      <button class="btn primary" id="nextBtn" data-a="next">Xong kênh này →</button>
+      <span class="pill" id="hkPill" title="Phím tắt toàn máy: bấm được cả khi đang ở Firefox / thư mục video (không cần mở lại trang này)"></span>
+    </div>
+    <div class="vids" id="vids"></div>
+  </div>
+
+  <div class="layout">
+    <div class="card">
+      <h3>Đã đăng hôm nay (<span id="nDone">0</span>)</h3>
+      <div id="done" class="chlist"></div>
+    </div>
+
+    <!-- PHẢI: nhật ký + cài đặt -->
+    <div class="right">
+      <div class="card"><h3>Nhật ký</h3><div class="log" id="log"></div></div>
+      <div class="card">
+        <details>
+          <summary>Cài đặt</summary>
+          <div class="form">
+            <label>Thư mục gốc (chứa các thư mục kênh)
+              <div class="row" style="flex-wrap:nowrap"><input id="cRoot"><button class="btn" id="pickRoot">Chọn…</button></div></label>
+            <label>Địa điểm chép sẵn<input id="cLoc"></label>
+            <label>Firefox (firefox.exe) – trống = tự tìm<input id="cFF"></label>
+            <label>File profiles.ini – trống = mặc định<input id="cIni"></label>
+            <label>Hoặc thư mục chứa hồ sơ Firefox đặt tên theo kênh<input id="cDir"></label>
+            <div class="hint" id="cProfiles"></div>
+            <label>Phím tắt “Xong kênh này” (dùng được cả khi đang ở Firefox / thư mục) – bấm vào ô rồi bấm tổ hợp phím
+              <input id="cHk" readonly placeholder="VD Ctrl+Alt+D" style="cursor:pointer"></label>
+            <label style="display:flex;gap:6px;align-items:center;color:var(--text)"><input type="checkbox" id="cHk2" style="width:auto">
+              Bấm phím tắt 2 lần trong 3 giây mới tính (tránh lỡ tay đóng Firefox khi đang đăng)</label>
+            <label>Thư mục video chiếm bao nhiêu màn hình bên trái (0.5 = nửa trái, TikTok Studio nửa phải)<input id="cRatio" type="number" min="0.2" max="0.8" step="0.05"></label>
+            <div><button class="btn primary" id="saveCfg">Lưu cài đặt</button></div>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+</main>
+<div id="toast"></div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function api(u, o = {}) {
+  if (o.json !== undefined) { o.body = JSON.stringify(o.json); o.headers = {"Content-Type":"application/json"}; o.method = o.method || "POST"; delete o.json; }
+  const r = await fetch(u, o); const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || r.statusText); return d;
+}
+function toast(m, bad) { const d = document.createElement("div"); d.textContent = m; if (bad) d.className = "bad"; $("#toast").append(d); setTimeout(() => d.remove(), 4500); }
+// trang này nằm trong thẻ của trang chính: đang xem thẻ khác thì nghỉ, không hỏi tool liên tục
+const shown = () => document.visibilityState === "visible" && (window === top || innerHeight > 0 && !!frameElement.offsetParent);
+let ST = null, curKey = "", logSeq = 0;
+function renderDone(m) {
+  const rows = Object.entries(m || {}).sort((a, b) => b[1].luc.localeCompare(a[1].luc));   // mới đăng nằm trên
+  $("#nDone").textContent = rows.length;
+  $("#done").innerHTML = rows.length ? rows.map(([ten, x]) => `<div class="ch"><b>${esc(ten)}</b>
+      <span class="pill ok">Đã đăng lúc ${esc(x.luc.slice(11, 16))}</span> <span class="pill">${x.so_video} video</span></div>`).join("")
+    : `<div class="hint" style="padding:8px 0">Chưa có kênh nào</div>`;
+}
+
+const STEPS = ["Reset VPN", "Mở Firefox", "TikTok Studio", "Mở thư mục", "Bạn đăng"];
+let wasWaiting = false;
+async function refresh() {
+  try { ST = await api("/dang/api/state"); } catch { return; }
+  $("#jst").textContent = ST.gio_nhat.slice(11, 16) + " · " + ST.gio_nhat.slice(8, 10) + "/" + ST.gio_nhat.slice(5, 7);
+  $("#oldBanner").hidden = !ST.cho_tool_cu;
+  $("#rootBanner").hidden = !!ST.thu_muc_goc || ST.cho_tool_cu;
+  if (wasWaiting && !ST.cho_tool_cu) loadCfg();   // tool cũ vừa đóng -> đã có cài đặt + sổ
+  wasWaiting = ST.cho_tool_cu;
+  $("#locText").textContent = ST.dia_diem;
+  const p = ST.phien, run = p.active || p.step === 5;
+  $("#alert").hidden = !p.alert;
+  if (p.alert) $("#alertMsg").textContent = `Lúc ${p.alert.luc}: ${p.alert.msg}. Tool đang tự kết nối lại Tokyo – kiểm tra video đang đăng dở rồi bấm “Đã ổn”.`;
+  const np = $("#netPill");
+  np.className = "pill " + (p.alert ? "bad" : p.active ? "ok" : "");
+  np.textContent = p.alert ? "Mất mạng / VPN" : p.active ? "Mạng ổn định" : "Chưa theo dõi";
+  $("#sTitle").textContent = p.step === 5 ? "✅ Đã đăng xong" : p.active ? "Đang đăng: " + (p.kenh || "") : "Chưa mở kênh nào – xuất part xong tool tự mở kênh đó";
+  const nextUp = p.active ? p.order.slice(p.idx + 1) : [];
+  $("#sProg").textContent = p.active && p.order.length ? `Kênh ${p.idx + 1}/${p.order.length}` +
+    (nextUp.length ? ` · Hàng chờ: ${nextUp.join(", ")}` : "") : "";
+  const k = p.step === 5 ? 5 : p.active ? p.step : -1;
+  $("#steps").innerHTML = STEPS.map((s, i) => `<div class="step ${i < k ? "done" : i === k ? "now" : ""}">${i < k ? "✓ " : ""}${s}</div>`).join("");
+  $("#sMsg").textContent = (p.busy ? "⏳ " : "") + (run ? (p.msg || "") : "");
+  const hk = ST.phim_tat || {};
+  $("#hkPill").className = "pill " + (hk.ok ? "info" : "warn");
+  $("#hkPill").textContent = hk.ok ? `⌨ ${hk.phim}${hk.bam_2_lan ? " ×2" : ""}` : "⌨ " + (hk.loi || "chưa có phím tắt");
+  document.querySelectorAll("#sess [data-a]").forEach(b => b.disabled = !p.active || p.busy);
+  renderDone(ST.da_dang);
+  if (p.active && p.kenh) {
+    const key = p.kenh + "|" + p.ngay;
+    if (key !== curKey) { curKey = key; loadVids(p.kenh, p.ngay); }
+  } else if (curKey) { curKey = ""; $("#vids").innerHTML = ""; $("#nextBtn").textContent = "Xong kênh này →"; }
+}
+async function loadVids(k, d) {
+  try {
+    const r = await api(`/dang/api/videos?kenh=${encodeURIComponent(k)}&ngay=${d}`);
+    $("#vids").innerHTML = r.video.map(v => v.trung
+      ? `<span class="vid dup" title="${esc(v.trung)}">⛔ ${esc(v.ten)}</span>`
+      : `<span class="vid" title="${esc(v.ten)}">${v.phan ? "<b>P" + v.phan + "</b> " : ""}${esc(v.ten)}</span>`).join("");
+    $("#nextBtn").textContent = `Xong kênh này (${r.video.filter(v => !v.trung).length} video) →`;
+  } catch (e) { toast(e.message, true); }
+}
+document.querySelectorAll("#sess [data-a]").forEach(b => b.onclick = async () => {
+  const a = b.dataset.a;
+  if (a === "next" && !confirm("Đã đăng xong kênh này? Tool sẽ ghi các video (trừ video trùng) vào sổ đã đăng, đóng Firefox của kênh này và sang kênh tiếp theo.")) return;
+  if (a === "stop" && !confirm("Dừng phiên đăng? Kênh đang mở sẽ KHÔNG được ghi là đã đăng.")) return;
+  try { await api("/dang/api/session/" + a, {json:{}}); refresh(); } catch (e) { toast(e.message, true); }
+});
+$("#locBtn").onclick = async () => { try { await api("/dang/api/session/location", {json:{}}); toast("Đã chép " + ST.dia_diem); } catch (e) { toast(e.message, true); } };
+$("#alertOk").onclick = async () => { await api("/dang/api/session/clear-alert", {json:{}}); refresh(); };
+
+async function refreshVpn() {
+  try {
+    const v = await api("/dang/api/vpn"); const p = $("#vpnPill");
+    p.textContent = v.state === "Connected" ? `Tokyo · ${v.ip || "?"}` : `VPN: ${v.state}${v.ip ? " · IP " + v.country + " " + v.ip : ""}`;
+    p.className = "pill " + (v.state === "Connected" && v.country === "JP" ? "ok" : /Connecting|Reconnecting/.test(v.state) ? "warn" : "bad");
+  } catch {}
+}
+async function loadCfg() {
+  const c = await api("/dang/api/config");
+  $("#cRoot").value = c.thu_muc_goc; $("#cLoc").value = c.dia_diem; $("#cFF").value = c.firefox_exe;
+  $("#cIni").value = c.firefox_profiles_ini; $("#cDir").value = c.thu_muc_ho_so_firefox;
+  $("#cHk").value = c.phim_xong_kenh || ""; $("#cHk2").checked = c.phim_bam_2_lan !== false; $("#cRatio").value = c.ti_le_thu_muc ?? 0.5;
+  $("#cProfiles").textContent = (c._firefox_tim_thay ? "Firefox: " + c._firefox_tim_thay : "⚠ Chưa tìm thấy Firefox") +
+    " · " + c._ho_so.length + " hồ sơ Firefox";
+}
+$("#saveCfg").onclick = async () => {
+  try { await api("/dang/api/config", {json:{thu_muc_goc:$("#cRoot").value, dia_diem:$("#cLoc").value, firefox_exe:$("#cFF").value,
+    firefox_profiles_ini:$("#cIni").value, thu_muc_ho_so_firefox:$("#cDir").value,
+    phim_xong_kenh:$("#cHk").value, phim_bam_2_lan:$("#cHk2").checked, ti_le_thu_muc:$("#cRatio").value}}); toast("Đã lưu cài đặt"); loadCfg(); refresh(); }
+  catch (e) { toast(e.message, true); loadCfg(); }
+};
+// ô gán phím tắt: bấm tổ hợp phím (Ctrl/Alt/Shift/Win + phím), Backspace = xoá
+$("#cHk").onkeydown = e => {
+  e.preventDefault();
+  if (e.key === "Backspace" || e.key === "Delete") { $("#cHk").value = ""; return; }
+  if (["Control", "Alt", "Shift", "Meta"].includes(e.key)) return;
+  let k = e.code.replace(/^Key/, "").replace(/^Digit/, "").replace(/^Numpad(\d)$/, "Num$1");
+  const map = { Backquote: "`", Minus: "-", Equal: "=", BracketLeft: "[", BracketRight: "]", Semicolon: ";", Quote: "'",
+    Comma: ",", Period: ".", Slash: "/", Backslash: "\\", Escape: "Esc", ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right" };
+  k = map[k] || k;
+  $("#cHk").value = [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift", e.metaKey && "Win", k].filter(Boolean).join("+");
+};
+async function pickRoot() {
+  const r = await api("/dang/api/pick-folder", {json:{tieu_de:"Chọn thư mục gốc chứa các thư mục kênh"}});
+  if (!r.path) return; $("#cRoot").value = r.path;
+  await api("/dang/api/config", {json:{thu_muc_goc:r.path}}); toast("Thư mục gốc: " + r.path); refresh();
+}
+$("#pickRoot").onclick = pickRoot; $("#pickRoot2").onclick = pickRoot;
+let logBusy = false;   // không hỏi chồng 2 lượt -> khỏi lặp dòng
+async function pollLog() {
+  if (logBusy) return; logBusy = true;
+  try {
+    const rows = await api("/dang/api/logs?since=" + logSeq); if (!rows.length) return;
+    const box = $("#log");
+    box.insertAdjacentHTML("beforeend", rows.map(r => `<div><span class="t">${r.t}</span>${esc(r.s)}</div>`).join(""));
+    logSeq = rows[rows.length - 1].n; box.scrollTop = 1e9;
+  } catch {} finally { logBusy = false; }
+}
+refresh(); refreshVpn(); loadCfg(); pollLog();
+const every = (fn, ms) => setInterval(() => { if (shown()) fn(); }, ms);
+every(refresh, 2000); every(refreshVpn, 10000); every(pollLog, 1500);
+// vừa bấm sang thẻ này -> cập nhật ngay, không chờ tới nhịp sau
+new ResizeObserver(() => { if (shown()) { refresh(); pollLog(); } }).observe(document.documentElement);
+</script>
+</body>
+</html>

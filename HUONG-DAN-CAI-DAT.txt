@@ -1,0 +1,154 @@
+TOOL TẢI VIDEO LỒNG TIẾNG NHẬT (REUP)  +  TỰ LỒNG TIẾNG NHẬT  +  PHỤ ĐỀ NHẬT NUNG VÀO VIDEO  +  CẮT PART TIKTOK  +  ĐĂNG TIKTOK
+HƯỚNG DẪN CÀI ĐẶT VÀ SỬ DỤNG
+================================================
+(Dùng trên Windows 10 / 11. Phát triển từ "Tool dịch tiếng Việt", giữ nguyên cách cắt part.)
+
+
+A. KHÁC GÌ SO VỚI TOOL DỊCH CŨ
+------------------------------
+- Chỉ 1 khung xem (không còn ô 1 / ô 2).
+- Dán link YouTube -> tool KIỂM TRA video có bản lồng tiếng tự động tiếng Nhật không:
+    + CÓ  -> tải video về với đúng bản âm thanh tiếng Nhật đó (hình 1080p, file MP4).
+    + KHÔNG -> nếu video có phụ đề (bất kỳ ngôn ngữ) thì hiện nút  🎙 Tự lồng tiếng  (xem mục C, BƯỚC 1b).
+    (Video gốc đã là tiếng Nhật cũng được tính là có tiếng Nhật.)
+- Phụ đề lấy sẵn trên YouTube: tiếng Nhật + tiếng Việt. Không có tiếng Việt thì dịch bằng Claude.
+  YouTube hay CHẶN phụ đề Nhật loại "tự dịch" (lỗi 429 dù mạng bình thường) -> tool tự lấy phụ đề
+  ngôn ngữ gốc rồi Claude dịch sang Nhật + Việt. Không có phụ đề nào thì AI nghe giọng (Whisper).
+- Khi xuất part, nung thêm DÒNG PHỤ ĐỀ TIẾNG NHẬT lên video (luôn căn giữa theo chiều ngang).
+- Che phụ đề có sẵn trong video gốc bằng khung làm mờ / hộp màu, chọn được lúc nào hiện.
+- Môi trường Python đặt ở  %LOCALAPPDATA%\Tool-reup\.venv  (ngoài OneDrive) nên thư mục tool
+  có thể để trong OneDrive / có dấu tiếng Việt. File tạm nặng (giọng đọc, nhạc nền) ở %LOCALAPPDATA%\Tool-reup\cache.
+- Cổng web 8766 (tool dịch cũ 8765) -> 2 tool mở cùng lúc được.
+- "Tool tự đăng V2" đã ghép vào đây: chỉ mở start.bat, phần đăng là thẻ 📤 Đăng TikTok ở đầu trang (mục C2).
+- Video tải về:  Videos\Video-Nhat-reup      Part:  Videos\Video-Nhat-reup\TikTok-part\<ngày-tháng>\
+
+
+B. CÀI ĐẶT TRÊN MÁY MỚI (chỉ làm 1 lần)
+-----------------------------------------
+1. Chép cả thư mục tool (hoặc giải nén file zip từ dong-goi.bat) vào máy.
+2. Cài Python: https://www.python.org/downloads/  — NHỚ TICK "Add python.exe to PATH".
+3. Cài ffmpeg (BẮT BUỘC: để ghép bản lồng tiếng Nhật và cắt part). Mở PowerShell, chạy:
+         winget install Gyan.FFmpeg
+   Cài xong tắt hết cửa sổ PowerShell / tool đang mở rồi mới làm tiếp.
+4. Cài Claude Code (để dịch):
+   - Cách 1: cài Claude Desktop (https://claude.ai/download), mở lên, vào tab "Code" một lần.
+   - Cách 2: PowerShell:   irm https://claude.ai/install.ps1 | iex
+5. Bấm đúp  dang-nhap-claude.bat  -> lần đầu tự cài thư viện -> đăng nhập tài khoản Claude.
+   - Máy có card NVIDIA (vd GTX 1660 Super): tool tự cài bản dùng card cho chức năng tự lồng tiếng
+     (~2.5 GB, 5–15 phút). Nhớ cập nhật driver NVIDIA mới nhất. Máy không có card NVIDIA: bản CPU (~300 MB).
+   - Máy đã cài tool bản trước: lần đầu mở start.bat sau khi cập nhật sẽ tự cài thêm phần này (chỉ 1 lần).
+6. Bấm đúp  start.bat  -> tool mở tại  http://localhost:8766  (giữ cửa sổ đen mở trong lúc dùng).
+
+
+C. CÁCH DÙNG
+------------
+BƯỚC 1 — Dán link, kiểm tra, tải
+- Dán link YouTube vào ô trên cùng -> bấm Tải (dán nhiều link cách nhau dấu cách, tối đa 5 video cùng lúc).
+- Trong danh sách hiện ngay kết quả kiểm tra:  🔊 Lồng tiếng Nhật tự động / 🔇 không có lồng tiếng Nhật,
+  💬 JA có sẵn / tự động, 💬 VI có sẵn / tự động / không → AI dịch, hoặc 💬 phụ đề gốc: en → Claude dịch.
+- Có lồng tiếng Nhật -> tải về + lấy phụ đề song song.
+- Video trên máy (nút ＋): AI nghe tiếng Nhật rồi dịch, như tool cũ.
+
+BƯỚC 1b — Tự lồng tiếng Nhật (video KHÔNG có lồng tiếng Nhật của YouTube)
+- Dưới ô link chọn sẵn:  giọng  Nữ — Nanami / Nam — Keita,  và cách xử lý tiếng gốc:
+    + Tách bỏ giọng gốc (giữ nhạc nền, tiếng động)  — nghe sạch nhất (như bản mẫu C)
+    + Giảm nhỏ tiếng gốc (nhanh hơn)
+  Tick "tự lồng tiếng luôn" nếu không muốn bấm nút ở từng video.
+- Video không có lồng tiếng Nhật hiện nút  🎙 Tự lồng tiếng  -> bấm. Tool làm song song:
+    tải video gốc -> tách giọng gốc (card NVIDIA nếu có)   ||   Claude dịch phụ đề gốc sang Nhật + Việt
+    (câu Nhật được rút gọn vừa thời gian đọc) -> đọc giọng Nhật (Edge TTS, cần Internet)
+  rồi ghép thành file  "<tên video> [JA].mp4"  (file gốc vẫn giữ). Hình chép nguyên, không giảm chất lượng.
+- Câu đọc dài hơn khoảng trống thì đọc nhanh hơn (tối đa 1.4x). Phụ đề Nhật tự khớp đúng lúc giọng Nhật nói.
+- Thời gian (video 20 phút): CPU thường ~5 phút; máy có card NVIDIA ~2–3 phút (+ thời gian tải video).
+  Lần đầu tách giọng tool tải thêm mô hình ~80 MB.
+- Muốn đổi giọng: bấm lại 🎙 (video đã làm rồi chỉ đọc lại giọng + ghép, nhanh hơn nhiều).
+- Bấm ⏹ Dừng giữa chừng -> ↻ Làm tiếp sẽ dùng lại phần đã dịch / đã tách.
+
+BƯỚC 2 — Chỉnh phụ đề, xem trước trong khung video
+- Mở video (bấm vào danh sách). Phát video: câu tiếng Nhật đang nói hiện ngay trên khung hình.
+- Bảng "💬 Phụ đề tiếng Nhật nung vào video" (đầu bảng cắt part): màu chữ (bảng màu chung, ＋ thêm màu),
+  màu viền, độ dày viền, bóng mờ, font, số dòng tối đa, cỡ chữ. VỊ TRÍ có 4 kiểu:
+    + Đè lên mép dưới video / Trong dải đen dưới video  (chỉnh "cách mép video")
+    + Trong hộp che   -> phụ đề nằm giữa hộp che phụ đề gốc (bảng dưới)
+    + Tự do           -> kéo thanh "độ cao (Tự do)" đặt phụ đề ở bất kỳ đâu (0 = trên cùng, 1920 = dưới cùng)
+  Chiều ngang luôn căn giữa. Đổi gì thấy ngay trên khung video + ảnh 9:16 bên phải.
+- THU PHÓNG VIDEO: nhóm "Cỡ khung" -> "Video · thu phóng" (100–200%, mặc định 100%).
+    100% = video vừa khít bề ngang khung TikTok, KHÔNG mất chi tiết 2 bên. Lớn hơn = video to hơn, cắt bớt 2 bên.
+    Vùng tối 2 bên khung video = phần sẽ bị cắt ở mức đang chọn. Ảnh 9:16 bên phải đổi theo ngay.
+    Mức thu phóng được nhớ cho lần sau.
+- Kiểu phụ đề tự lưu cho các video sau. Bỏ tick "Bật" nếu part không cần phụ đề.
+
+BƯỚC 2b — Che phụ đề có sẵn trong video gốc
+- Bảng "⬛ Che phụ đề có sẵn trong video gốc" -> tick Bật -> khung trắng nét đứt hiện trên video:
+  kéo giữa khung để dời, kéo 4 góc để chỉnh cỡ cho che đúng chỗ sub gốc -> bấm "✓ Xong chỉnh khung".
+- Kiểu: Làm mờ (trông tự nhiên) hoặc Hộp màu (chọn màu + độ đậm; 100 = che kín).
+- Hiện khi:
+    + Luôn luôn
+    + Có lời thoại  -> tự hiện theo mốc phụ đề (sub gốc thường chỉ có lúc người nói)
+    + Tự chọn đoạn  -> phát tới chỗ sub gốc bắt đầu bấm "⟦ Đầu tại đây", tới chỗ hết bấm "Cuối tại đây ⟧".
+      Các đoạn hiện thành khối xám trên cùng timeline: kéo để dời, kéo 2 mép để chỉnh. ✕ để bỏ đoạn.
+- Hộp che lưu riêng theo từng video (mỗi video sub gốc một chỗ). Xem trước trên khung video + ảnh 9:16.
+
+BƯỚC 3 — Chia part (giống hệt tool cũ)
+- Trên ô title1 có khối "✨ Gợi ý tiêu đề tiếng Nhật": Claude tự tạo 3 tiêu đề tiếng Nhật từ tiêu đề gốc
+  (dù gốc là ngôn ngữ nào) + lời thoại đầu video, mỗi tiêu đề kèm 1 dòng dịch tiếng Việt. Bấm vào thẻ nào
+  thì tiêu đề đó điền vào title1. Bấm "↻ Gợi ý lại" để lấy 3 gợi ý khác. Gợi ý được lưu theo video.
+- Phát video, bấm phím 1 / 2 / 3 ở chỗ bắt đầu part (tự đặt cuối sau 40 giây). Shift+số = đặt cuối.
+  ← → tua 1 giây (Shift 5 giây). Space phát/dừng. Kéo khối màu trên timeline để dời / chỉnh.
+- Hoặc ⟦ ⟧ ở từng câu phụ đề, hoặc ô Nhập nhanh (vd 4:08 +50, 6:45-7:35).
+- title1, màu hộp, chữ trắng/đen, font, cỡ khung: như cũ.
+
+PHÍM TẮT — bấm  ⌨ Phím tắt  (góc trên trang, hoặc link "⌨ đổi phím tắt" dưới timeline)
+- Bấm vào ô phím của thao tác -> bấm phím / tổ hợp (Ctrl, Shift, Alt + phím) muốn gán -> Lưu.
+  Esc = huỷ, Backspace = bỏ phím. Gán phím đang thuộc thao tác khác -> phím chuyển sang, thao tác kia thành "chưa gán".
+- Mặc định:  1 2 3 đặt đầu part · Shift+1/2/3 đặt cuối · E xuất part · N cắt tiếp 3 part sau
+             Space phát/dừng · ← → tua 1s · Shift+← → tua 5s
+             C bật/tắt hộp che · V chỉnh khung che trên video · B đổi làm mờ / hộp màu · [ ] đầu / cuối đoạn che
+             S bật/tắt phụ đề Nhật · P đổi vị trí phụ đề · = / - thu phóng video ±5%
+- Bấm phím tắt hiện thông báo nhỏ ở cuối màn hình. Phím tắt không chạy khi đang gõ chữ trong ô nhập.
+- Phím tắt lưu trong data\settings.json -> đóng gói sang máy khác vẫn giữ.
+
+BƯỚC 4 — Xuất và lưu (giống hệt tool cũ)
+- Bấm "Xuất part" -> các part xuất cùng lúc vào  Videos\Video-Nhat-reup\TikTok-part\<ngày-tháng>\
+  Tên file = title1 đang chọn + số part. Phụ đề + hộp che được nung đúng thời điểm (đã khớp tốc độ 1.1x).
+- "➕ Cắt tiếp パート4–6" để cắt tiếp hôm sau, không làm lại bước 1.
+
+
+C2. ĐĂNG TIKTOK (thẻ 📤 Đăng TikTok — trước đây là "Tool tự đăng V2")
+--------------------------------------------------------------------
+- Cần có: Firefox, ExpressVPN (đăng nhập sẵn). Tool KHÔNG điều khiển TikTok, anh tự kéo video và lên lịch.
+- Lần đầu mở, tool tự chép cài đặt + sổ đã đăng từ thư mục "Tool tự đăng V2" (thư mục cũ giữ nguyên).
+  Tool đăng cũ còn mở thì thẻ báo "⚠ Đóng tool đăng cũ" -> đóng cửa sổ đen của nó là xong.
+- Tên thư mục kênh = tên hồ sơ Firefox.   <thư mục gốc>\<tên kênh>\<ngày-tháng>\video.mp4
+  Thư mục gốc dùng chung với "thư mục chứa các kênh" bên cắt video, đổi 1 bên thì bên kia theo.
+- Xuất xong part -> tool tự mở kênh đó: kiểm tra IP Tokyo -> Firefox TikTok Studio (phải) + thư mục video (trái)
+  + chép 東京タワー. Đang đăng kênh khác thì xếp vào hàng chờ. (Bỏ tick "tự mở đăng khi xuất xong" nếu không cần.)
+- Mở lại kênh đã cắt trước đó: mở video của kênh ở thẻ Cắt video -> bấm 📤 Mở đăng kênh này.
+- Đăng xong bấm phím Xong kênh (đặt ở bảng cắt part hoặc trong Cài đặt của thẻ): ghi sổ đã đăng, đóng Firefox + thư mục,
+  sang kênh sau. Kênh cuối thì tắt VPN; đang có video tải dở thì chờ tải xong mới tắt.
+- Chống trùng: nhận video bằng nội dung file, đổi tên / chép chỗ khác vẫn nhận ra. Sổ: data\dang\da_dang.json
+- Trong lúc đăng, 15 giây kiểm tra mạng 1 lần. Có sự cố -> thẻ đỏ "⛔ Lỗi mạng khi đăng": đừng bấm lên lịch, tool tự kết nối lại.
+
+
+D. KHI GẶP LỖI
+--------------
+- "YouTube đang chặn…" / lỗi 403, 429: bật VPN đổi IP (Cloudflare WARP) hoặc ⚙ Mạng YouTube
+  (góc trên) -> dùng đăng nhập YouTube từ trình duyệt / file cookies.txt / proxy -> Thử kết nối -> Lưu
+  -> bấm ↻ Làm tiếp.
+- "không có lồng tiếng Nhật và không có phụ đề nào": không tự lồng tiếng được -> chọn video khác.
+- "Không đọc được giọng Nhật (Edge TTS)": kiểm tra mạng Internet rồi bấm ↻ Làm tiếp.
+- Tách giọng lỗi: tool tự chuyển sang "giảm nhỏ tiếng gốc" (ghi rõ trong danh sách).
+  Máy có card NVIDIA mà cửa sổ đen ghi "[tach giong] dung cpu": cập nhật driver NVIDIA rồi xoá thư mục
+  %LOCALAPPDATA%\Tool-reup\.venv, mở lại start.bat để cài lại.
+- Tải video lỗi nhưng đã có file bằng cách khác: 📎 Gắn file video trong bảng cắt part.
+- "Claude Code chưa đăng nhập": bấm đúp dang-nhap-claude.bat.
+- Giao diện cũ / lỗi lạ sau khi cập nhật: tắt cửa sổ đen, mở lại start.bat, Ctrl+F5 trên trang.
+- Muốn cài lại môi trường từ đầu: xoá thư mục  %LOCALAPPDATA%\Tool-reup  rồi bấm start.bat.
+
+
+E. ĐÓNG GÓI SANG MÁY KHÁC
+-------------------------
+- Bấm đúp dong-goi.bat -> tạo  Tool-reup-long-tieng-Nhat.zip  (gồm mã nguồn, cài đặt, font, glossary,
+  từ điển riêng, lịch sử video đã tải, cài đặt + sổ đã đăng TikTok). Không gồm video đã tải, part đã xuất, file tạm
+  lồng tiếng, hồ sơ Firefox của tài khoản YouTube phụ (sang máy mới đăng nhập lại trong ⚙ Mạng YouTube).
+- Sang máy i5 (card GTX 1660 Super): giải nén, bấm start.bat -> tool tự cài bản dùng card NVIDIA.
