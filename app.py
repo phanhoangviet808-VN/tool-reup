@@ -650,7 +650,7 @@ def busy_reason():
 
 @app.post("/api/quit")
 def quit_tool():
-    """start.bat bấm lần 2 sau khi tool được cập nhật: tắt bản đang chạy để bản mới thay vào. Đang dở việc thì không tắt."""
+    """Tắt tool: nút ⏻ Tắt tool, hoặc start.bat / biểu tượng app thay bản cũ sau khi cập nhật. Đang dở việc thì không tắt."""
     if request.headers.get("X-Start-Bat") != "1":   # trang web lạ không gửi được tiêu đề này -> không tắt được tool
         abort(403)
     why = busy_reason()
@@ -668,6 +668,11 @@ def quit_tool():
 @app.get("/")
 def index():
     return send_from_directory(os.path.join(P.ROOT, "static"), "index.html")
+
+
+@app.get("/favicon.ico")
+def favicon():
+    return send_from_directory(os.path.join(P.ROOT, "static"), "app.ico")
 
 
 @app.post("/api/jobs")

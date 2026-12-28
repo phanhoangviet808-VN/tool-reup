@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cắt video + Đăng TikTok</title>
+<link rel="icon" href="/favicon.ico">
 <style>
   :root {
     --bg: #0f1115; --panel: #171a21; --panel2: #1e222b; --border: #2a2f3a;
@@ -18,6 +19,13 @@
   header h1 { font-size: 18px; margin: 0; }
   header .stats { margin-left: auto; color: var(--muted); font-size: 13px; display: flex; gap: 14px; }
   header .stats b { color: var(--text); }
+#quitBtn { border: 1px solid var(--border); background: none; color: var(--muted); border-radius: 8px; padding: 6px 12px; cursor: pointer;
+  font-size: 13px; white-space: nowrap; }
+#quitBtn:hover { color: #fff; border-color: var(--accent); background: var(--accent); }
+body.dang #quitBtn { margin-left: auto; }
+#offView { position: fixed; inset: 0; z-index: 9999; background: var(--bg, #0f1115); display: flex; flex-direction: column; gap: 8px;
+  align-items: center; justify-content: center; text-align: center; }
+#offView b { font-size: 22px; }
   main { padding: 18px 24px; max-width: 1600px; margin: 0 auto; }
   /* 2 thẻ: Cắt video / Đăng TikTok */
   .tabs { display: flex; gap: 6px; }
@@ -496,7 +504,7 @@
 </head>
 <body>
 <div class="stale" id="staleBar" hidden>⚠️ Tool vừa được cập nhật nhưng vẫn đang chạy bản cũ — tắt cửa sổ đen (cmd) của tool rồi mở lại
-  <b>start.bat</b>, sau đó tải lại trang này. Chưa làm thì các nút mới sẽ báo lỗi.</div>
+  tool, sau đó tải lại trang này. Chưa làm thì các nút mới sẽ báo lỗi.</div>
 <header>
   <div class="tabs">
     <button id="tabCut" class="on" title="Tải video, phụ đề, cắt part">✂ Cắt video</button>
@@ -510,6 +518,7 @@
     <button class="folder-link" id="netBtn" style="font-size:13px">⚙ Mạng YouTube</button>
     <button class="folder-link" id="clBtn" style="font-size:13px" title="Tự xoá video gốc đã xuất part và bản xem nhẹ để lâu">🧹 Tự dọn ổ đĩa</button>
   </div>
+  <button id="quitBtn" title="Tắt hẳn tool. Đóng cửa sổ này thì tool vẫn chạy ngầm">⏻ Tắt tool</button>
 </header>
 <iframe id="dangView" title="Đăng TikTok"></iframe>
 <div class="modal" id="netModal" hidden><div class="mbox">
@@ -1173,7 +1182,7 @@ class TikTok {
     if (!this.job) return;
     const id = this.job.id;
     const r = await fetch(`/api/jobs/${id}/title-ideas${force ? "?force=1" : ""}`, { method: "POST" })
-      .then(r => r.ok ? r.json() : { error: r.status === 404 ? "Tool đang chạy bản cũ — tắt cửa sổ đen rồi mở lại start.bat." : "Lỗi " + r.status })
+      .then(r => r.ok ? r.json() : { error: r.status === 404 ? "Tool đang chạy bản cũ — bấm lại biểu tượng app (hoặc start.bat)." : "Lỗi " + r.status })
       .catch(() => ({ error: "Không kết nối được tool." }));
     if (!this.job || this.job.id !== id) return;
     if (force && r.busy) this.ideas = [];
@@ -2562,15 +2571,15 @@ $("queueList").onclick = async e => {
 /* ---------- Tìm theo tên kênh: hiện lại video đang edit + đổi thư mục chung theo kênh ---------- */
 let chFilter = null;   // { q, ids: Map(id video -> lý do) } khi đang lọc theo kênh
 const baseName = p => String(p || "").split(/[\\/]/).filter(Boolean).pop() || "";
-const OLD_TOOL = "Tool đang chạy bản cũ — tắt cửa sổ đen (cmd) của tool rồi mở lại start.bat để dùng tính năng mới.";
+const OLD_TOOL = "Tool đang chạy bản cũ — bấm lại biểu tượng app (hoặc start.bat) để dùng tính năng mới.";
 // gọi tool; lỗi thì trả { error } kèm lý do rõ ràng (tắt tool / bản cũ / lỗi bên trong tool)
 const postJson = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
   body: JSON.stringify(body || {}) })
   .then(async r => { const t = await r.text();
     try { return JSON.parse(t); }
     catch { if (r.status === 404 || r.status === 405) { checkVersion(); return { error: OLD_TOOL }; }
-      return { error: `Lỗi bên trong tool (mã ${r.status}) — xem cửa sổ đen của tool để biết chi tiết.` }; } })
-  .catch(() => ({ error: "Không kết nối được tool — cửa sổ đen của tool đã bị tắt? Mở lại start.bat." }));
+      return { error: `Lỗi bên trong tool (mã ${r.status}) — xem cửa sổ đen (hoặc file data\\tool.log) để biết chi tiết.` }; } })
+  .catch(() => ({ error: "Không kết nối được tool — tool đã tắt? Bấm lại biểu tượng app (hoặc start.bat)." }));
 function chShowCur() {
   if (!ttInfo) return;
   $("chCur").innerHTML = `Đang làm kênh <b>${esc(ttInfo.channel || "—")}</b> · thư mục chung: <code>${esc(ttInfo.parts_folder)}</code>` +
@@ -2664,10 +2673,28 @@ function toast(msg, bad) {
 async function checkVersion() {
   let stale = false;
   try { const r = await fetch("/api/version"); const d = r.ok ? await r.json() : {}; stale = r.status === 404 || d.stale;
-    if (d.tu_thay) $("staleBar").innerHTML = "⚠️ Tool vừa được cập nhật nhưng vẫn đang chạy bản cũ — bấm lại <b>start.bat</b>, tool tự tắt bản cũ và mở bản mới (đang tải / xuất dở thì chờ xong đã)."; } catch { return; }
+    if (d.tu_thay) $("staleBar").innerHTML = "⚠️ Tool vừa được cập nhật nhưng vẫn đang chạy bản cũ — bấm lại <b>biểu tượng app</b> (hoặc start.bat), tool tự tắt bản cũ và mở bản mới (đang tải / xuất dở thì chờ xong đã)."; } catch { return; }
   $("staleBar").hidden = !stale;
 }
 checkVersion(); setInterval(checkVersion, 30000);
+
+/* ---------- Tắt tool (chạy bằng biểu tượng app thì không có cửa sổ đen để đóng) ---------- */
+$("quitBtn").onclick = async () => {
+  const b = $("quitBtn"); b.disabled = true;
+  const r = await fetch("/api/quit", { method: "POST", headers: { "X-Start-Bat": "1" } }).catch(() => null);   // null = tool tắt sẵn rồi
+  b.disabled = false;
+  if (r && r.status === 409) {
+    const why = (await r.json()).busy || "";
+    return toast("Chưa tắt được: " + (/kenh/.test(why) ? "đang mở kênh để đăng — bấm Xong kênh (hoặc Dừng) trước."
+      : `còn ${parseInt(why) || ""} video đang tải / xử lý / xuất part — chờ xong hoặc bấm ⏹ Dừng rồi tắt.`), true);
+  }
+  if (r && !r.ok) return toast(OLD_TOOL, true);
+  document.querySelectorAll("video").forEach(v => v.pause());
+  const o = document.createElement("div"); o.id = "offView";
+  o.innerHTML = "<b>⏻ Đã tắt tool</b><span>Mở lại: bấm biểu tượng Tool Reup TikTok ngoài Desktop (hoặc start.bat).</span>";
+  document.body.appendChild(o);
+  setTimeout(() => window.close(), 900);   // cửa sổ app thì tự đóng; tab trình duyệt thường thì giữ lại dòng trên
+};
 
 /* ---------- Cài đặt mạng YouTube ---------- */
 $("netBtn").onclick = async () => {

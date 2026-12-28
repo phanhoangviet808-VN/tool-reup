@@ -38,6 +38,10 @@ B. CÀI ĐẶT TRÊN MÁY MỚI (chỉ làm 1 lần)
      (~2.5 GB, 5–15 phút). Nhớ cập nhật driver NVIDIA mới nhất. Máy không có card NVIDIA: bản CPU (~300 MB).
    - Máy đã cài tool bản trước: lần đầu mở start.bat sau khi cập nhật sẽ tự cài thêm phần này (chỉ 1 lần).
 6. Bấm đúp  start.bat  -> tool mở tại  http://localhost:8766  (giữ cửa sổ đen mở trong lúc dùng).
+7. Muốn dùng như 1 app: bấm đúp  tao-bieu-tuong.bat  (1 lần) -> có biểu tượng "Tool Reup TikTok" ngoài Desktop.
+   - Bấm biểu tượng: tool chạy ẩn, không có cửa sổ đen, hiện trong cửa sổ riêng. Không cần start.bat nữa.
+   - Đóng cửa sổ thì tool vẫn chạy ngầm (đang tải / xuất vẫn làm tiếp). Tắt hẳn: nút  ⏻ Tắt tool  góc trên bên phải.
+   - Dời thư mục tool đi chỗ khác thì chạy lại tao-bieu-tuong.bat. Thông báo lỗi nằm ở  data\tool.log
 
 
 C. CÁCH DÙNG

@@ -13,7 +13,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 NAME = "Tool-reup-long-tieng-Nhat"
 OUT = os.path.join(ROOT, NAME + ".zip")
 SKIP_DIRS = {".git", ".venv", "__pycache__", "cache", ".claude", "_mau-long-tieng", "firefox-youtube-phu"}
-SKIP_FILES = {"usage.log"}
+SKIP_FILES = {"usage.log", "tool.log"}
 
 count = 0
 with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED) as z:
