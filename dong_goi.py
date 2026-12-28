@@ -12,7 +12,7 @@ import zipfile
 ROOT = os.path.dirname(os.path.abspath(__file__))
 NAME = "Tool-reup-long-tieng-Nhat"
 OUT = os.path.join(ROOT, NAME + ".zip")
-SKIP_DIRS = {".venv", "__pycache__", "cache", ".claude", "_mau-long-tieng", "firefox-youtube-phu"}
+SKIP_DIRS = {".git", ".venv", "__pycache__", "cache", ".claude", "_mau-long-tieng", "firefox-youtube-phu"}
 SKIP_FILES = {"usage.log"}
 
 count = 0
