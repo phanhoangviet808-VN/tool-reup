@@ -7,7 +7,7 @@ from pathlib import Path
 from chung import read_json, write_json
 
 from . import phan
-from .cauhinh import JST, PROGRESS_FILE, REGISTRY_FILE, lock
+from .cauhinh import JST, PENDING_FILE, PROGRESS_FILE, REGISTRY_FILE, lock
 
 VIDEO_EXT = {".mp4", ".mov", ".webm", ".m4v"}
 _hash_cache = {}
@@ -46,6 +46,7 @@ def videos(kenh, ch_dir: Path, day: date):
     files = [f for d in folders for f in d.iterdir() if f.is_file() and f.suffix.lower() in VIDEO_EXT]
     ordered, warns = phan.order_videos(files, "thoi_gian")
     reg = read_json(REGISTRY_FILE, {})
+    waiting = pending_hashes(kenh)
     seen, out = {}, []
     for it in ordered:
         f = it["file"]
@@ -57,6 +58,8 @@ def videos(kenh, ch_dir: Path, day: date):
         dup = None
         if r:
             dup = f"Đã đăng trên kênh này ({r.get('ngay', '')}, {Path(r['video']).name})"
+        elif h in waiting:   # lượt trước bấm Xong kênh nhưng chưa xác nhận -> tạm chặn để khỏi đăng trùng
+            dup = "Chờ xác nhận đã đăng hay chưa (tick ở mục “Chờ xác nhận” trong thẻ Đăng TikTok)"
         elif h in seen:
             dup = f"Giống hệt {seen[h]}"
         seen.setdefault(h, f.name)
@@ -98,21 +101,72 @@ def videos_for(kenh, ch_dir: Path, day: date):
 
 
 def mark_posted(kenh, vids, day: date):
-    """Bấm 'Xong kênh': mọi video KHÔNG trùng được ghi vào sổ đã đăng."""
+    """Ghi các video (đã được anh xác nhận là đăng thật) vào sổ đã đăng. Trả về số video ghi mới."""
     now = datetime.now(JST).isoformat(timespec="seconds")  # giờ Nhật, khớp đồng hồ trên giao diện
     with lock:
         reg = read_json(REGISTRY_FILE, {})
         n = 0
         for v in vids:
-            if v["trung"]:
+            key = f"{kenh}|{v['hash']}"
+            if key in reg:
                 continue
-            reg.setdefault(f"{kenh}|{v['hash']}", {"video": v["duong_dan"], "ngay": day.strftime("%d/%m"), "luc": now})
+            reg[key] = {"video": v["duong_dan"], "ngay": day.strftime("%d/%m"), "luc": now}
             n += 1
         write_json(REGISTRY_FILE, reg)
         prog = read_json(PROGRESS_FILE, {})
-        prog.setdefault(day.isoformat(), {})[kenh] = {"luc": now, "so_video": n}
+        old = prog.setdefault(day.isoformat(), {}).get(kenh) or {}
+        prog[day.isoformat()][kenh] = {"luc": now, "so_video": int(old.get("so_video") or 0) + n}
         write_json(PROGRESS_FILE, prog)
     return n
+
+
+# ---------------------------------------------------------------- Chờ xác nhận đã đăng
+# Bấm "Xong kênh" (nút hoặc phím tắt khi đang ở Firefox) KHÔNG tự ghi cả thư mục là đã đăng nữa: video mới của kênh được
+# đưa vào danh sách chờ; anh tick đúng video đã đăng thật rồi bấm Ghi sổ. Video còn chờ thì tạm chặn ở lượt sau.
+
+def queue_confirm(kenh, vids, day: date):
+    """Đưa các video chưa đăng (không trùng) của kênh vào danh sách chờ xác nhận. Trả về số video."""
+    new = [{"hash": v["hash"], "duong_dan": v["duong_dan"], "ten": v["ten"], "phan": v.get("phan")}
+           for v in vids if not v["trung"]]
+    if not new:
+        return 0
+    now = datetime.now(JST).isoformat(timespec="seconds")
+    with lock:
+        items = read_json(PENDING_FILE, [])
+        for it in items:   # cùng kênh + cùng ngày đã có trong danh sách chờ -> gộp thêm video
+            if it["kenh"] == kenh and it["ngay"] == day.isoformat():
+                have = {v["hash"] for v in it["video"]}
+                it["video"] += [v for v in new if v["hash"] not in have]
+                it["luc"] = now
+                break
+        else:
+            items.append({"id": f"{kenh}|{day.isoformat()}|{now}", "kenh": kenh, "ngay": day.isoformat(),
+                          "luc": now, "video": new})
+        write_json(PENDING_FILE, items)
+    return len(new)
+
+
+def pending():
+    return read_json(PENDING_FILE, [])
+
+
+def pending_hashes(kenh):
+    return {v["hash"] for it in pending() if it["kenh"] == kenh for v in it["video"]}
+
+
+def confirm(pid, hashes):
+    """Anh xác nhận: video có mã trong `hashes` đã đăng thật -> ghi sổ; video còn lại bỏ khỏi danh sách chờ
+    (lượt sau lại được đăng). Trả về (kênh, số video ghi sổ)."""
+    hashes = set(hashes or [])
+    with lock:
+        items = read_json(PENDING_FILE, [])
+        it = next((x for x in items if x["id"] == pid), None)
+        if not it:
+            raise RuntimeError("Không còn mục chờ xác nhận này (có thể đã xác nhận rồi)")
+        posted = [v for v in it["video"] if v["hash"] in hashes]
+        n = mark_posted(it["kenh"], posted, date.fromisoformat(it["ngay"])) if posted else 0
+        write_json(PENDING_FILE, [x for x in items if x["id"] != pid])
+    return it["kenh"], n, len(it["video"]) - len(posted)
 
 
 def progress(day: date):

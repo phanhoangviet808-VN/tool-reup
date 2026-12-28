@@ -10,7 +10,8 @@ from chung import read_json, write_json
 DATA = Path(__file__).resolve().parent.parent / "data" / "dang"
 CONFIG_FILE = DATA / "config.json"
 REGISTRY_FILE = DATA / "da_dang.json"        # "<kênh>|<mã nội dung>" -> video đã đăng
-PROGRESS_FILE = DATA / "tien_do.json"        # ngày -> kênh -> giờ bấm "Xong kênh"
+PROGRESS_FILE = DATA / "tien_do.json"        # ngày -> kênh -> giờ xác nhận đã đăng
+PENDING_FILE = DATA / "cho_xac_nhan.json"    # bấm "Xong kênh" -> video chờ anh tick xác nhận đã đăng thật rồi mới ghi sổ
 LAST_IP_FILE = DATA / "ip_kenh_truoc.json"   # IP của kênh đăng gần nhất (tắt tool mở lại vẫn nhớ để so dải IP)
 DATA.mkdir(parents=True, exist_ok=True)
 

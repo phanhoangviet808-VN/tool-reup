@@ -1,6 +1,7 @@
 """Phiên đăng: lần lượt từng kênh vừa xuất part xong -> kiểm tra IP / VPN -> mở Firefox đúng hồ sơ vào TikTok Studio ->
-mở thư mục video trong ngày -> chép sẵn địa điểm. Anh tự đăng trên TikTok. Bấm 'Xong kênh' -> ghi sổ đã đăng,
-đóng Firefox + thư mục, sang kênh sau; hết kênh thì tắt VPN. Trong lúc đăng: theo dõi VPN / mạng liên tục."""
+mở thư mục video trong ngày -> chép sẵn địa điểm. Anh tự đăng trên TikTok. Bấm 'Xong kênh' -> video vào danh sách
+chờ xác nhận (anh tick video đã đăng thật rồi mới ghi sổ), đóng Firefox + thư mục, sang kênh sau; hết kênh thì tắt VPN.
+Trong lúc đăng: theo dõi VPN / mạng liên tục."""
 import ctypes
 import threading
 import time
@@ -237,9 +238,11 @@ class Session:
 
     def _finish_and_next(self):
         kenh = self.kenh
-        if kenh and self.vids is not None:
-            n = thumuc.mark_posted(kenh, self.vids, self.day)
-            self.log(f"✅ [{kenh}] Xong kênh: ghi {n} video vào sổ đã đăng")
+        if kenh and self.vids:
+            # không tự ghi cả thư mục là đã đăng: đưa vào danh sách chờ, anh tick đúng video đã đăng thật rồi mới ghi sổ
+            n = thumuc.queue_confirm(kenh, self.vids, self.day)
+            if n:
+                self.log(f"✅ [{kenh}] Xong kênh: {n} video chờ anh xác nhận đã đăng (mục “Chờ xác nhận” ở thẻ Đăng TikTok)")
         self.monitor_paused = True
         if self.profile:
             ok = firefox.close_profile(self.profile)

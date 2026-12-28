@@ -110,7 +110,7 @@ PHÍM TẮT — bấm  ⌨ Phím tắt  (góc trên trang, hoặc link "⌨ đ�
              C bật/tắt hộp che · V chỉnh khung che trên video · B đổi làm mờ / hộp màu · [ ] đầu / cuối đoạn che
              S bật/tắt phụ đề Nhật · P đổi vị trí phụ đề · = / - thu phóng video ±5%
 - Bấm phím tắt hiện thông báo nhỏ ở cuối màn hình. Phím tắt không chạy khi đang gõ chữ trong ô nhập.
-- Phím tắt lưu trong data\settings.json -> đóng gói sang máy khác vẫn giữ.
+- Phím tắt lưu trong data\settings.json -> đóng gói kiểu 2 (chuyển sang máy của mình) thì giữ; kiểu 1 (gửi người khác) về mặc định.
 
 BƯỚC 4 — Xuất và lưu (giống hệt tool cũ)
 - Bấm "Xuất part" -> các part xuất cùng lúc vào  Videos\Video-Nhat-reup\TikTok-part\<ngày-tháng>\
@@ -128,8 +128,11 @@ C2. ĐĂNG TIKTOK (thẻ 📤 Đăng TikTok — trước đây là "Tool tự đ
 - Xuất xong part -> tool tự mở kênh đó: kiểm tra IP Tokyo -> Firefox TikTok Studio (phải) + thư mục video (trái)
   + chép 東京タワー. Đang đăng kênh khác thì xếp vào hàng chờ. (Bỏ tick "tự mở đăng khi xuất xong" nếu không cần.)
 - Mở lại kênh đã cắt trước đó: mở video của kênh ở thẻ Cắt video -> bấm 📤 Mở đăng kênh này.
-- Đăng xong bấm phím Xong kênh (đặt ở bảng cắt part hoặc trong Cài đặt của thẻ): ghi sổ đã đăng, đóng Firefox + thư mục,
-  sang kênh sau. Kênh cuối thì tắt VPN; đang có video tải dở thì chờ tải xong mới tắt.
+- Đăng xong bấm phím Xong kênh (đặt ở bảng cắt part hoặc trong Cài đặt của thẻ): đóng Firefox + thư mục, sang kênh sau.
+  Kênh cuối thì tắt VPN; đang có video tải dở thì chờ tải xong mới tắt.
+- Xong kênh KHÔNG tự ghi cả thư mục là đã đăng: các video vào mục "📒 Chờ xác nhận đã đăng" ở thẻ Đăng TikTok.
+  Bỏ tick video CHƯA đăng lên TikTok -> bấm "Ghi sổ". Video đã tick vào sổ đã đăng (lần sau tool chặn đăng trùng);
+  video bỏ tick thì lượt sau đăng tiếp được. Video còn chờ xác nhận bị tạm chặn để khỏi lỡ tay đăng trùng.
 - Chống trùng: nhận video bằng nội dung file, đổi tên / chép chỗ khác vẫn nhận ra. Sổ: data\dang\da_dang.json
 - Trong lúc đăng, 15 giây kiểm tra mạng 1 lần. Có sự cố -> thẻ đỏ "⛔ Lỗi mạng khi đăng": đừng bấm lên lịch, tool tự kết nối lại.
 
@@ -148,11 +151,18 @@ D. KHI GẶP LỖI
 - "Claude Code chưa đăng nhập": bấm đúp dang-nhap-claude.bat.
 - Giao diện cũ / lỗi lạ sau khi cập nhật: tắt cửa sổ đen, mở lại start.bat, Ctrl+F5 trên trang.
 - Muốn cài lại môi trường từ đầu: xoá thư mục  %LOCALAPPDATA%\Tool-reup  rồi bấm start.bat.
+- Cửa sổ đen ghi "[!] Van con thu vien chua dung duoc": lần cài thư viện bị lỗi (thường do mất mạng). Tool KHÔNG mở để
+  khỏi lỗi giữa chừng. Kiểm tra mạng rồi bấm lại start.bat; vẫn lỗi thì xoá  %LOCALAPPDATA%\Tool-reup\.venv  và bấm lại.
 
 
 E. ĐÓNG GÓI SANG MÁY KHÁC
 -------------------------
-- Bấm đúp dong-goi.bat -> tạo  Tool-reup-long-tieng-Nhat.zip  (gồm mã nguồn, cài đặt, font, glossary,
-  từ điển riêng, lịch sử video đã tải, cài đặt + sổ đã đăng TikTok). Không gồm video đã tải, part đã xuất, file tạm
-  lồng tiếng, hồ sơ Firefox của tài khoản YouTube phụ (sang máy mới đăng nhập lại trong ⚙ Mạng YouTube).
+- Bấm đúp dong-goi.bat -> chọn kiểu:
+    1 = GỬI CHO NGƯỜI KHÁC  -> Tool-reup-long-tieng-Nhat.zip : mã nguồn, giao diện, font, từ điển riêng, bộ nhớ dịch.
+        KHÔNG có cài đặt cá nhân (proxy kèm mật khẩu, cookie, đường dẫn thư mục, kênh), sổ đăng TikTok, lịch sử video,
+        nhật ký. Người nhận mở start.bat là tool tự tạo cài đặt mặc định, và phải đăng nhập Claude của chính họ.
+    2 = CHUYỂN SANG MÁY CỦA MÌNH -> Tool-reup-long-tieng-Nhat-ca-nhan.zip : giữ đủ cài đặt, sổ đã đăng, lịch sử video.
+        File này có thể chứa proxy kèm mật khẩu và đường dẫn máy -> KHÔNG gửi cho ai.
+- Cả 2 kiểu đều không gồm video đã tải, part đã xuất, file tạm lồng tiếng, hồ sơ Firefox của tài khoản YouTube phụ
+  (sang máy mới đăng nhập lại trong ⚙ Mạng YouTube).
 - Sang máy i5 (card GTX 1660 Super): giải nén, bấm start.bat -> tool tự cài bản dùng card NVIDIA.

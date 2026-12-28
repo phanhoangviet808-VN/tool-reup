@@ -46,6 +46,12 @@ button.pill{cursor:pointer}
 .form{display:grid;gap:8px;margin-top:10px}.form label{display:grid;gap:3px;font-size:12px;color:var(--muted)}
 .form input{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:8px 10px;width:100%}
 details summary{cursor:pointer;font-weight:600}
+/* chờ xác nhận đã đăng */
+#pend{margin-bottom:14px;border-color:var(--warn)}
+.pd{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px;background:var(--panel2)}
+.pd .vl{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0}
+.pd label{display:flex;gap:6px;align-items:center;font-size:13px;cursor:pointer;max-width:420px}
+.pd label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #toast{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:9}
 #toast div{background:var(--text);color:var(--panel);padding:9px 14px;border-radius:10px;max-width:380px}
 #toast div.bad{background:#b91c1c;color:#fff}
@@ -90,6 +96,14 @@ details summary{cursor:pointer;font-weight:600}
       <span class="pill" id="hkPill" title="Phím tắt toàn máy: bấm được cả khi đang ở Firefox / thư mục video (không cần mở lại trang này)"></span>
     </div>
     <div class="vids" id="vids"></div>
+  </div>
+
+  <!-- CHỜ XÁC NHẬN: bấm Xong kênh xong, tick video đã đăng thật rồi mới ghi sổ -->
+  <div class="card" id="pend" hidden>
+    <h3>📒 Chờ xác nhận đã đăng (<span id="nPend">0</span> kênh)</h3>
+    <div class="hint">Bỏ tick video CHƯA đăng lên TikTok rồi bấm Ghi sổ. Video đã tick được ghi vào sổ đã đăng (lần sau tool chặn đăng trùng);
+      video bỏ tick thì lượt sau đăng tiếp được. Video còn trong mục này bị tạm chặn để khỏi đăng trùng.</div>
+    <div id="pendList"></div>
   </div>
 
   <div class="layout">
@@ -150,6 +164,42 @@ function renderDone(m) {
     : `<div class="hint" style="padding:8px 0">Chưa có kênh nào</div>`;
 }
 
+// danh sách chờ xác nhận: chỉ vẽ lại khi danh sách đổi -> không mất các ô tick anh đang chỉnh
+let pendKey = "";
+function renderPending(items) {
+  items = items || [];
+  const key = JSON.stringify(items.map(it => [it.id, it.video.map(v => v.hash)]));
+  $("#pend").hidden = !items.length; $("#nPend").textContent = items.length;
+  if (key === pendKey) return; pendKey = key;
+  $("#pendList").innerHTML = items.map((it, i) => `<div class="pd" data-i="${i}">
+      <div class="row"><b>${esc(it.kenh)}</b><span class="pill">ngày ${esc(it.ngay.slice(8, 10) + "/" + it.ngay.slice(5, 7))}</span>
+        <span class="hint">bấm Xong kênh lúc ${esc(it.luc.slice(11, 16))}</span><span class="sp"></span>
+        <button class="pill" data-all="1">Tick hết</button><button class="pill" data-all="0">Bỏ tick hết</button></div>
+      <div class="vl">${it.video.map(v => `<label title="${esc(v.duong_dan)}"><input type="checkbox" checked data-h="${esc(v.hash)}">
+        <span>${v.phan ? "<b>P" + v.phan + "</b> " : ""}${esc(v.ten)}</span></label>`).join("")}</div>
+      <button class="btn primary" data-ok="1"></button></div>`).join("");
+  $("#pendList").querySelectorAll(".pd").forEach(updPendBtn);
+}
+function updPendBtn(box) {
+  const n = box.querySelectorAll("input[data-h]:checked").length, all = box.querySelectorAll("input[data-h]").length;
+  box.querySelector("[data-ok]").textContent = n ? `Ghi sổ ${n}/${all} video đã đăng` : "Chưa đăng video nào — bỏ khỏi danh sách chờ";
+}
+$("#pendList").addEventListener("change", e => { const b = e.target.closest(".pd"); if (b) updPendBtn(b); });
+$("#pendList").addEventListener("click", async e => {
+  const box = e.target.closest(".pd"); if (!box) return;
+  const all = e.target.closest("[data-all]");
+  if (all) { box.querySelectorAll("input[data-h]").forEach(c => c.checked = all.dataset.all === "1"); updPendBtn(box); return; }
+  const ok = e.target.closest("[data-ok]"); if (!ok) return;
+  const it = (ST.cho_xac_nhan || [])[+box.dataset.i]; if (!it) return;
+  const hashes = [...box.querySelectorAll("input[data-h]:checked")].map(c => c.dataset.h);
+  ok.disabled = true;
+  try {
+    const r = await api("/dang/api/confirm", {json:{id: it.id, hashes}});
+    toast(`${it.kenh}: ghi sổ ${r.ghi} video` + (r.con_lai ? ` · ${r.con_lai} video lượt sau đăng tiếp` : ""));
+    pendKey = ""; curKey = ""; refresh();
+  } catch (e) { toast(e.message, true); ok.disabled = false; }
+});
+
 const STEPS = ["Reset VPN", "Mở Firefox", "TikTok Studio", "Mở thư mục", "Bạn đăng"];
 let wasWaiting = false;
 async function refresh() {
@@ -178,6 +228,7 @@ async function refresh() {
   setT($("#hkPill"), hk.ok ? `⌨ ${hk.phim}${hk.bam_2_lan ? " ×2" : ""}` : "⌨ " + (hk.loi || "chưa có phím tắt"));
   document.querySelectorAll("#sess [data-a]").forEach(b => b.disabled = !p.active || p.busy);
   renderDone(ST.da_dang);
+  renderPending(ST.cho_xac_nhan);
   if (p.active && p.kenh) {
     const key = p.kenh + "|" + p.ngay;
     if (key !== curKey) { curKey = key; loadVids(p.kenh, p.ngay); }
@@ -194,7 +245,7 @@ async function loadVids(k, d) {
 }
 document.querySelectorAll("#sess [data-a]").forEach(b => b.onclick = async () => {
   const a = b.dataset.a;
-  if (a === "next" && !confirm("Đã đăng xong kênh này? Tool sẽ ghi các video (trừ video trùng) vào sổ đã đăng, đóng Firefox của kênh này và sang kênh tiếp theo.")) return;
+  if (a === "next" && !confirm("Đã đăng xong kênh này? Tool sẽ đóng Firefox của kênh này và sang kênh tiếp theo. Các video sẽ vào mục “Chờ xác nhận” — anh tick video đã đăng thật rồi mới ghi sổ.")) return;
   if (a === "stop" && !confirm("Dừng phiên đăng? Kênh đang mở sẽ KHÔNG được ghi là đã đăng.")) return;
   try { await api("/dang/api/session/" + a, {json:{}}); refresh(); } catch (e) { toast(e.message, true); }
 });

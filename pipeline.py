@@ -181,12 +181,18 @@ def _is_net(msg):
                                   "temporary failure", "ssl: unexpected_eof", "eof occurred in violation"))
 
 
+# YouTube chặn / từ chối. Trước đây tìm chữ "ip " trơn nên "skip ", "clip ", "zip "… cũng bị coi là bị chặn;
+# "403"/"429" trơn khớp cả số khác (vd 14030). Giờ chỉ khớp nguyên từ.
+_BLOCK_RE = re.compile(
+    r"\b429\b|\b403\b|too many requests|not a bot|sign in to confirm|\bblocked\b|requestblocked|ipblocked"
+    r"|\bip\b[^\n]{0,40}\b(blocked|banned|ban)\b|\b(your|this) ip\b|forbidden|po ?token|chặn"
+)
+
+
 def _is_block(msg):
-    low = str(msg).lower()
     if isinstance(msg, Blocked):
         return True
-    return any(k in low for k in ("429", "too many requests", "not a bot", "sign in to confirm",
-                                  "blocked", "ip ", "403", "forbidden", "po token", "potoken", "chặn"))
+    return bool(_BLOCK_RE.search(str(msg).lower()))
 
 
 def _is_ip_block(msg):
@@ -981,10 +987,25 @@ def _call_claude(prompt, cancel=None, system=None):
         low = text.lower()
         if "not logged in" in low or "/login" in low:
             raise UserError("Claude Code chưa đăng nhập. Hãy chạy file 'dang-nhap-claude.bat' một lần.")
-        if "limit" in low or "429" in low or "overloaded" in low or "rate" in low:
+        if _is_limit(low):
             raise LimitReached(text[:200])
         raise RuntimeError(text[:300] or "Claude không trả lời")
     return text
+
+
+# Báo lỗi hết hạn mức / quá tải thật của Claude (chờ rồi thử lại được). Chỉ khớp cụm từ đầy đủ — trước đây tìm chữ "rate"
+# hay "limit" trơn nên "generate", "separate", "context limit"… cũng bị coi là hết hạn mức và tool chờ 10 phút mãi.
+_LIMIT_RE = re.compile(
+    r"rate[ _-]?limit"                       # rate limit / rate_limit_error
+    # "reached / hit your [Sonnet | Opus | weekly Opus | 5-hour …] limit" — có thể kèm tên model / loại hạn mức ở giữa
+    r"|usage limit|limit reached|limit exceeded"
+    r"|(reached|hit) (your|the) ((usage|session|weekly|daily|monthly|5-hour|sonnet|opus|haiku|fable|claude)[ -]){0,3}limit"
+    r"|\b429\b|\b529\b|overloaded|too many requests|quota"
+)
+
+
+def _is_limit(text):
+    return bool(_LIMIT_RE.search(str(text).lower()))
 
 
 def _fmt(t):

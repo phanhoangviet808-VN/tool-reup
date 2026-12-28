@@ -193,7 +193,16 @@ def state():
     return jsonify(gio_nhat=datetime.now(JST).strftime("%Y-%m-%d %H:%M:%S"), phien=session.view(),
                    thu_muc_goc=cfg["thu_muc_goc"], dia_diem=cfg["dia_diem"], phim_tat=hotkey_get(),
                    cho_tool_cu=waiting_old,
-                   da_dang=thumuc.progress(date.today()))
+                   da_dang=thumuc.progress(date.today()), cho_xac_nhan=thumuc.pending())
+
+
+@bp.post("/api/confirm")
+def confirm_posted():
+    """Anh tick video đã đăng thật của 1 kênh -> ghi sổ; video không tick thì lượt sau lại được đăng."""
+    b = body()
+    kenh, n, left = thumuc.confirm(str(b.get("id") or ""), b.get("hashes") or [])
+    log(f"📒 [{kenh}] Ghi sổ {n} video đã đăng" + (f" · {left} video chưa đăng (lượt sau đăng tiếp được)" if left else ""))
+    return jsonify(ok=True, ghi=n, con_lai=left)
 
 
 @bp.get("/api/vpn")

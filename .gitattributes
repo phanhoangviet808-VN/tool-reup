@@ -1,0 +1,2 @@
+# File .bat phai giu CRLF: cmd.exe doc nhan (goto / call :nhan) sai khi file chi co LF
+*.bat text eol=crlf
