@@ -17,7 +17,8 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 PORT = int(sys.argv[sys.argv.index("--port") + 1]) if "--port" in sys.argv else 8766
 URL = f"http://localhost:{PORT}"
 LOG = os.path.join(ROOT, "data", "tool.log")
-TITLE = "Cắt video + Đăng TikTok"   # trùng <title> của static/index.html
+with open(os.path.join(ROOT, "static", "index.html"), encoding="utf-8") as _f:
+    TITLE = _f.read(2000).split("<title>")[1].split("</title>")[0]   # tên trang = tên cửa sổ app, để nhận ra cửa sổ đang mở
 u32 = ctypes.WinDLL("user32")
 k32 = ctypes.WinDLL("kernel32", use_last_error=True)
 k32.CreateFileW.argtypes = [wt.LPCWSTR, wt.DWORD, wt.DWORD, wt.LPVOID, wt.DWORD, wt.DWORD, wt.HANDLE]

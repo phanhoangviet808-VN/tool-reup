@@ -824,10 +824,10 @@ def preview_jpg(title1, part, style=None, frame=None, src_w=1920, src_h=1080, su
         return buf.getvalue()
 
 
-def grab_frame(video, t):
+def grab_frame(video, t, vf="scale=960:-2"):
     """1 khung hình (JPEG) tại giây t — để xem trước."""
     r = subprocess.run([ffmpeg_bin(), "-v", "error", "-ss", f"{max(0, t):.2f}", "-i", str(video), "-frames:v", "1",
-                        "-vf", "scale=960:-2", "-f", "image2", "-c:v", "mjpeg", "pipe:1"],
+                        "-vf", vf, "-f", "image2", "-c:v", "mjpeg", "pipe:1"],
                        capture_output=True, creationflags=NO_WINDOW, timeout=30)
     return r.stdout or None
 

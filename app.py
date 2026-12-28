@@ -675,6 +675,11 @@ def favicon():
     return send_from_directory(os.path.join(P.ROOT, "static"), "app.ico")
 
 
+@app.get("/icons.js")
+def icons_js():
+    return send_from_directory(os.path.join(P.ROOT, "static"), "icons.js")
+
+
 @app.post("/api/jobs")
 def create_jobs():
     body = request.get_json(force=True)
@@ -743,6 +748,7 @@ def list_item(j, full):
         out.update(dl_status=None, dl_progress=0, dl_message="", file=None)
     out["proxy_ok"] = bool(has and j.get("proxy") and j.get("proxy_src") == src and exists_quick(j["proxy"]))
     out["proxy_busy"] = j["id"] in proxy_busy
+    out["thumb"] = j["id"] in thumbs
     out["last_part"] = max((p["n"] for p in j.get("parts") or [] if p["status"] == "done"), default=0)
     if full:
         out["parts"] = j.get("parts") or []
@@ -756,7 +762,10 @@ def list_jobs():
     with lock:
         out = [list_item(j, j["id"] == cur) for j in jobs.values()]
         out.sort(key=lambda j: -j["created"])
-        return jsonify(jobs=out, dang=dang.brief())
+    for j in out:
+        if not j["thumb"]:
+            ensure_thumb(jobs.get(j["id"]))
+    return jsonify(jobs=out, dang=dang.brief())
 
 
 @app.get("/api/jobs/<jid>")
@@ -777,7 +786,8 @@ def delete_job(jid):
         return jsonify(error="Video đang dịch, đang tải hoặc đang xuất part, không xoá được"), 400
     with lock:
         jobs.pop(jid, None)
-    for f in [os.path.join(JOBS_DIR, jid + ".json"), job.get("proxy")]:   # bỏ cả bản xem nhẹ (không đụng file video)
+    thumbs.discard(jid)
+    for f in [os.path.join(JOBS_DIR, jid + ".json"), job.get("proxy"), thumb_file(jid)]:   # bỏ cả bản xem nhẹ, ảnh bìa (không đụng file video)
         try:
             if f:
                 os.remove(f)
@@ -851,6 +861,60 @@ def clean_proxies():
                 os.remove(p)
             except OSError:
                 pass
+
+
+# ---------------------------------------------------------------- Ảnh bìa trong danh sách video
+# 1 khung hình của video trên máy, làm ngầm lần lượt từng cái rồi dùng lại mãi (video gốc bị dọn thì ảnh vẫn còn).
+THUMB_DIR = os.path.join(P.DATA, "cache", "thumb")
+thumb_pool = ThreadPoolExecutor(max_workers=1)
+thumbs, thumb_tried = set(), set()   # id video đã có ảnh / đã thử làm từ lúc bật tool
+
+
+def thumb_file(jid):
+    return os.path.join(THUMB_DIR, jid + ".jpg")
+
+
+def load_thumbs():
+    """Lúc bật tool: nhớ các ảnh đã có, xoá ảnh của video không còn trong danh sách."""
+    os.makedirs(THUMB_DIR, exist_ok=True)
+    for f in os.listdir(THUMB_DIR):
+        jid, ext = os.path.splitext(f)
+        if ext == ".jpg" and jid in jobs:
+            thumbs.add(jid)
+            continue
+        try:
+            os.remove(os.path.join(THUMB_DIR, f))
+        except OSError:
+            pass
+
+
+def ensure_thumb(job):
+    if not job or job["id"] in thumb_tried:
+        return
+    src = next((f for f in (job.get("proxy"), job["source"] if job["kind"] == "local" else job.get("file")) if f and exists_quick(f)), None)
+    if src and P.find_ffmpeg():   # chưa tải xong thì lần sau hỏi lại
+        thumb_tried.add(job["id"])
+        thumb_pool.submit(make_thumb, job, src)
+
+
+def make_thumb(job, src):
+    jid = job["id"]
+    try:
+        img = T.grab_frame(src, min(90, (job.get("duration") or 30) / 3), "scale=192:108:force_original_aspect_ratio=increase,crop=192:108")
+        if img and jid in jobs:
+            with open(thumb_file(jid) + ".tmp", "wb") as f:
+                f.write(img)
+            os.replace(thumb_file(jid) + ".tmp", thumb_file(jid))
+            thumbs.add(jid)
+    except Exception as e:
+        print("  lam anh bia loi:", str(e)[:200])
+
+
+@app.get("/api/thumb/<jid>")
+def thumb(jid):
+    if jid not in thumbs:
+        abort(404)
+    return send_file(thumb_file(jid), max_age=86400)
 
 
 # ---------------------------------------------------------------- Tự dọn ổ đĩa
@@ -1947,6 +2011,7 @@ def main():
     load_history()
     dang.start(old_post_tool(), downloading, lambda path: P.save_settings(channels_root=path))
     clean_proxies()
+    load_thumbs()
     threading.Thread(target=clean_loop, daemon=True).start()   # tự dọn video gốc / bản xem nhẹ quá hạn
     # đo sẵn GPU / CPU cái nào xuất part nhanh hơn (vài giây, chạy ngầm) -> lúc bấm Xuất không phải chờ
     threading.Thread(target=lambda: (T.encoder() if P.find_ffmpeg() else None), daemon=True).start()

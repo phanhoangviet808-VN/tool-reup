@@ -3,78 +3,94 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cắt video + Đăng TikTok</title>
+<title>Tool cắt video và đăng video tiktok reup nhanh của Phan Hoàng Việt</title>
 <link rel="icon" href="/favicon.ico">
 <style>
-  :root {
-    --bg: #0f1115; --panel: #171a21; --panel2: #1e222b; --border: #2a2f3a;
-    --text: #e6e8ee; --muted: #8b93a7; --accent: #e5484d; --accent2: #3b82f6;
-    --ok: #4ade80; --warn: #facc15; --active: #2a1f22; --jp: #f5c2c7;
-    --slot1: #3b82f6; --slot2: #f59e0b; --tt: #00bfff;
+  /* 1 màu nhấn (đỏ) trên nền xám trung tính; màu khác chỉ dùng để phân biệt part 1/2/3 và 4 thẻ chỉnh */
+  :root { color-scheme: dark; --cText: #ff7a6b; --cVideo: #7cc4ff; --cSub: #f2c65f; --cHide: #bba8ff;
+    --bg: #131313; --panel: #1c1c1c; --panel2: #272727; --border: #373737; --line: #2b2b2b; --off: #525252;
+    --text: #fff; --muted: #e6e6e6; --accent: #d73c43; --onacc: #fff; --accent2: #fff;
+    --ok: #7fcb9c; --warn: #dcc383; --bad: #fca5a5; --active: #303030; --sel: #282828; --jp: #fff;
+    --pane: #eaeaea; --paneB: #c4c4c4;   /* khung mở ra ở Kiểu hiển thị */
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text);
-    font-family: "Segoe UI", "Yu Gothic UI", "Meiryo", system-ui, sans-serif; font-size: 14px; }
-  header { padding: 12px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 14px; }
-  header h1 { font-size: 18px; margin: 0; }
-  header .stats { margin-left: auto; color: var(--muted); font-size: 13px; display: flex; gap: 14px; }
-  header .stats b { color: var(--text); }
-#quitBtn { border: 1px solid var(--border); background: none; color: var(--muted); border-radius: 8px; padding: 6px 12px; cursor: pointer;
-  font-size: 13px; white-space: nowrap; }
-#quitBtn:hover { color: #fff; border-color: var(--accent); background: var(--accent); }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Segoe UI", "Yu Gothic UI", "Meiryo", system-ui, sans-serif; font-size:
+    14px; line-height: 1.45; }
+  header { padding: 10px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 20px; position: sticky; top: 0; z-index:
+    30; background: var(--panel); }
+
+  header .stats { margin-left: auto; color: var(--muted); font-size: 13px; display: flex; gap: 6px; align-items: center; }
+  header .stats b { color: var(--text); font-size: 15px; margin-left: 2px; }
+#quitBtn { border: 1px solid var(--border); background: none; color: var(--text); border-radius: 9px; padding: 7px 12px; cursor: pointer; font-size:
+    13px; white-space: nowrap; }
+#quitBtn:hover { color: var(--onacc); border-color: var(--accent); background: var(--accent); }
 body.dang #quitBtn { margin-left: auto; }
 #offView { position: fixed; inset: 0; z-index: 9999; background: var(--bg, #0f1115); display: flex; flex-direction: column; gap: 8px;
   align-items: center; justify-content: center; text-align: center; }
 #offView b { font-size: 22px; }
-  main { padding: 18px 24px; max-width: 1600px; margin: 0 auto; }
+  /* hình nét (static/icons.js) */
+  .i { width: 1.2em; height: 1.2em; vertical-align: -.24em; flex: none; }
+  .card label > .i, .chbar b .i, .queue-head b .i, .viewer-head b .i, .tt-head b .i { color: var(--accent); }
+  html { scroll-padding-top: 76px; }
+  ::placeholder { color: color-mix(in srgb, var(--muted) 80%, transparent); }
+  input[type=checkbox] { accent-color: var(--accent); }
+  ::-webkit-scrollbar { width: 11px; height: 11px; } ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--off); border-radius: 9px; border: 3px solid var(--panel); }
+  .brand { display: flex; align-items: center; gap: 10px; line-height: 1.2; }
+  .brand img { width: 34px; height: 34px; border-radius: 9px; } .brand b { display: block; font-size: 15px; } .brand small { color: var(--muted); font-size: 12px; }
+  header .stats > span { padding: 0 8px; }
+  header .folder-link { text-decoration: none; color: var(--muted); border-radius: 9px; padding: 8px 10px; font-size: 13px; }
+  header .folder-link:hover { background: var(--panel2); color: var(--text); }
+  main { padding: 20px 24px 40px; max-width: 1600px; margin: 0 auto; }
   /* 2 thẻ: Cắt video / Đăng TikTok */
-  .tabs { display: flex; gap: 6px; }
-  .tabs button { border: 1px solid var(--border); background: var(--panel2); color: var(--muted); border-radius: 8px; padding: 8px 14px;
-    font: inherit; font-weight: 600; cursor: pointer; max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tabs { display: flex; gap: 4px; background: var(--panel2); border-radius: 12px; padding: 4px; }
+  .tabs button { border: 0; background: none; color: var(--muted); border-radius: 9px; padding: 8px 16px; font: inherit; font-weight: 600; cursor:
+    pointer; max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tabs button:hover { color: var(--text); }
-  .tabs button.on { color: #fff; border-color: var(--accent); background: var(--accent); }
-  .tabs button.live:not(.on) { color: var(--ok); border-color: var(--ok); }
-  .tabs button.bad { color: #fff; border-color: #f97316; background: #b91c1c; }
+  .tabs button.on { color: var(--onacc); background: var(--accent); }
+  .tabs button.live:not(.on) { color: var(--ok); }
+  .tabs button.bad { color: #fff; background: #b91c1c; }
   #dangView { display: block; width: 100%; border: 0; background: var(--bg); }
   body.dang main, body.dang .cutonly { display: none; }
   body.dang { overflow: hidden; }
   body:not(.dang) #dangView { display: none; }
 
   .inputs { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; }
-  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
-  .card.slot1 { border-top: 3px solid var(--slot1); } .card.slot2 { border-top: 3px solid var(--slot2); }
-  .card label { display: block; font-weight: 600; margin-bottom: 8px; }
-  .card label small { color: var(--muted); font-weight: 400; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 18px; }
+
+  .card label { display: block; font-weight: 600; margin-bottom: 8px; font-size: 15px; }
+  .card label small { color: var(--muted); font-weight: 400; font-size: 13px; }
   .row { display: flex; gap: 8px; }
-  .row input { flex: 1; min-width: 0; background: var(--panel2); border: 1px solid var(--border); color: var(--text);
-    padding: 10px 12px; border-radius: 8px; font-size: 14px; outline: none; }
-  .row input:focus { border-color: var(--accent2); }
-  .plus { width: 42px; flex: none; border: 1px dashed var(--muted); background: var(--panel2); color: var(--text);
-    border-radius: 8px; font-size: 22px; cursor: pointer; line-height: 1; }
-  .plus:hover { border-color: var(--accent2); color: var(--accent2); }
-  .btn { border: 0; border-radius: 8px; padding: 10px 18px; font-weight: 600; cursor: pointer; color: #fff; flex: none; }
-  .btn.red { background: var(--accent); } .btn.s1 { background: var(--slot1); } .btn.s2 { background: var(--slot2); color: #1a1205; }
+  .row input { flex: 1; min-width: 0; background: var(--panel2); border: 1px solid var(--border); color: var(--text); padding: 0 14px; border-radius:
+    11px; font-size: 14px; outline: none; height: 44px; }
+  .row input:focus { border-color: var(--accent); }
+  .plus { width: 44px; flex: none; border: 1px solid var(--border); background: var(--panel2); color: var(--text); border-radius: 11px; font-size: 18px;
+    cursor: pointer; line-height: 1; }
+  .plus:hover { border-color: var(--off); color: var(--accent2); }
+  .btn { border: 0; border-radius: 11px; padding: 0 22px; font-weight: 600; cursor: pointer; color: var(--onacc); flex: none; min-height: 44px;
+    font-size: 14px; }
+  .btn.red { background: var(--accent); } .btn.s1 { background: var(--accent); }
   .btn:disabled { opacity: .5; cursor: default; }
-  .hint { color: var(--muted); font-size: 12px; margin: 8px 0 16px; }
-  .err { color: #fca5a5; font-size: 12px; margin-top: 6px; white-space: pre-line; }
-  .badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 6px;
-    font-size: 12px; font-weight: 700; color: #fff; background: var(--slot1); }
-  .badge.s2 { background: var(--slot2); color: #1a1205; }
+  .hint { color: var(--muted); font-size: 12.5px; margin: 12px 4px 18px; }
+  .err { color: var(--bad); font-size: 12px; margin-top: 6px; white-space: pre-line; }
+
+  .card.local .btn.red { background: var(--panel2); color: var(--text); border: 1px solid var(--border); }
+  .mbox .btn { min-height: 38px; }
 
   /* Hàng đợi */
-  .queue { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 16px; }
-  .queue-head { padding: 10px 14px; display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
-  .queue-head b { font-size: 14px; }
+  .queue { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; margin-bottom: 22px; overflow: hidden; }
+  .queue-head { padding: 14px 18px; display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
+  .queue-head b { font-size: 15px; }
   .queue-head span { color: var(--muted); font-size: 12px; }
-  .queue-list { max-height: 230px; overflow-y: auto; border-top: 1px solid var(--border); }
+  .queue-list { max-height: 330px; overflow-y: auto; border-top: 1px solid var(--border); }
   .queue.collapsed .queue-list { display: none; }
   /* Tìm theo tên kênh */
-  .chbar { padding: 10px 14px; margin-bottom: 12px; border-left: 3px solid var(--tt); }
+  .chbar { padding: 12px 18px; margin-bottom: 14px; }
   .chbar .row { align-items: center; flex-wrap: wrap; }
   .chbar .row b { font-size: 14px; flex: none; }
-  .chbar .row input { max-width: 380px; padding: 7px 10px; }
-  .chbar .btn { padding: 7px 14px; }
-  .chbar .plus { height: 34px; width: 34px; font-size: 15px; }
+  .chbar .row input { max-width: 380px; padding: 0 12px; height: 38px; }
+  .chbar .btn { padding: 0 18px; min-height: 38px; background: var(--panel2); color: var(--text); border: 1px solid var(--border); }
+  .chbar .plus { height: 38px; width: 38px; font-size: 15px; }
   .chbar .cur { color: var(--muted); font-size: 12px; margin-left: auto; overflow-wrap: anywhere; }
   .chbar .cur code { color: var(--text); }
   .chres { font-size: 13px; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
@@ -85,64 +101,101 @@ body.dang #quitBtn { margin-left: auto; }
   .chres code { background: var(--panel2); padding: 1px 6px; border-radius: 5px; overflow-wrap: anywhere; }
   .chres .chip { background: var(--panel2); border: 1px solid var(--border); color: var(--text); border-radius: 999px;
     padding: 2px 10px; cursor: pointer; font-size: 12px; }
-  .chres .chip:hover { border-color: var(--tt); }
-  .chres .mini { background: var(--slot1); border: 0; color: #fff; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 12px; font-weight: 600; }
-  .job .tag.ch { background: #0b3a4a; color: #a5f3fc; }
-  .queue-head .flt { color: var(--tt); font-weight: 600; }
+  .chres .chip:hover { border-color: var(--accent); }
+  .chres .mini { background: var(--accent); border: 0; color: var(--onacc); border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 12px;
+    font-weight: 600; }
+  .job .tag.ch { color: var(--text); font-weight: 600; }
+  .queue-head .flt { color: var(--accent); font-weight: 600; }
   .dl { margin-right: 8px; color: var(--accent2); }
-  .dl.ok { color: var(--ok); } .dl.bad { color: #fca5a5; }
-  .folder-link { background: none; border: 0; color: var(--accent2); cursor: pointer; padding: 0; font-size: 12px; text-decoration: underline; }
-  .job { display: grid; grid-template-columns: 22px 1fr 180px 110px 28px 28px; gap: 10px; align-items: center;
-    padding: 8px 14px; border-bottom: 1px solid #20242d; cursor: pointer; }
+  .dl.ok { color: var(--muted); } .dl.bad { color: var(--bad); }
+  .dl.cutok { color: var(--ok); font-weight: 600; }
+  .folder-link { background: none; border: 0; color: var(--accent2); cursor: pointer; padding: 0; font-size: 12px; text-decoration: underline
+    var(--off); text-underline-offset: 3px; }
+  .job { display: grid; grid-template-columns: 96px minmax(0, 1fr) 160px 110px 32px 32px; gap: 14px; align-items: center; padding: 10px 18px;
+    border-bottom: 1px solid var(--line); cursor: pointer; }
+  .job.done { grid-template-columns: 96px minmax(0, 1fr) auto 32px 32px; } .job.done .pbar { display: none; }
+  /* ảnh bìa + dấu trạng thái ở góc */
+  .thumb { position: relative; width: 96px; height: 54px; border-radius: 9px; background: var(--panel2); display: grid; place-items: center; color: var(--muted); font-size: 20px; }
+  .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 9px; }
+  .thumb em { position: absolute; right: -5px; bottom: -5px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent2); color: var(--panel);
+    border: 2px solid var(--panel); display: grid; place-items: center; font-size: 12px; font-style: normal; }
+  .thumb em .i { stroke-width: 2.6; } .job.done .thumb em { background: var(--ok); } .job.error .thumb em, .job.stopped .thumb em, .job.nodub .thumb em { background: var(--warn); }
   .job:hover { background: var(--panel2); }
-  .job.open1 { background: #17223a; box-shadow: inset 3px 0 0 var(--slot1); }
-  .job .tag { display: inline-block; margin-right: 8px; padding: 0 6px; border-radius: 5px; font-size: 11px; background: var(--panel2); color: var(--text); }
-  .dubrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; color: var(--muted); font-size: 12px; }
-  .dubrow select { background: var(--panel2); border: 1px solid var(--border); color: var(--text); padding: 5px 8px; border-radius: 7px;
-    font-family: inherit; font-size: 12px; }
-  .dubrow label { display: flex; gap: 5px; align-items: center; cursor: pointer; }
-  .job .act.dub { border-color: #a78bfa; color: #ddd6fe; } .job .act.dub:hover { background: #4c1d95; }
-  .job .act.mksub { border-color: #38bdf8; color: #bae6fd; } .job .act.mksub:hover { background: #0c4a6e; }
-  .job .tag.nosub { background: #3a3220; color: #fde68a; }
-  .job .msg .folder-link { margin-right: 8px; }
-  .job.nodub .pbar i { background: #a78bfa; } .job.dubbing .pbar i { background: #a78bfa; }
-  .job .tag.dub { background: #2e1f4d; color: #ddd6fe; }
-  .job .tag.ja { background: #3b1f2a; color: #f5c2c7; } .job .tag.vi { background: #14321f; color: #86efac; } .job .tag.no { background: #3a2a14; color: #fcd34d; }
-  .job .title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .job .msg { color: var(--muted); font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .job.open1 { background: var(--sel); box-shadow: inset 3px 0 0 var(--accent); }
+  .job .tag { display: inline-block; margin-right: 6px; padding: 2px 8px; border-radius: 7px; font-size: 12px; background: var(--panel2); color:
+    var(--muted); }
+  .dubrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; color: var(--muted); font-size: 13px; }
+  .dubrow select { background: var(--panel2); border: 1px solid var(--border); color: var(--text); padding: 7px 10px; border-radius: 9px; font-family:
+    inherit; font-size: 13px; }
+  .dubrow b { font-weight: 600; color: var(--text); }
+  .dubrow label { display: flex; gap: 5px; align-items: center; cursor: pointer; font-size: 13px; }
+
+  .job .msg .folder-link { margin-right: 8px; color: var(--muted); }
+
+  .job .tag.no, .job .tag.nosub, .job .tag.dub { background: color-mix(in srgb, var(--warn) 16%, var(--panel)); color: var(--warn); }
+  .job .act.dub, .job .act.mksub { border-color: var(--off); }
+  .job .title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 15px; font-weight: 600; margin-bottom: 5px; }
+  .job .msg { color: var(--muted); font-size: 12.5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .job .pbar { height: 6px; background: var(--panel2); border-radius: 99px; overflow: hidden; }
   .job .pbar i { display: block; height: 100%; background: var(--accent2); transition: width .5s; }
-  .job.done .pbar i { background: var(--ok); } .job.error .pbar i { background: var(--accent); }
-  .job .time { color: var(--muted); font-size: 12px; text-align: right; font-family: Consolas, monospace;
-    display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
-  .job .act { border: 1px solid var(--border); background: var(--panel2); color: var(--text); border-radius: 6px;
-    font-size: 12px; padding: 3px 8px; cursor: pointer; font-family: inherit; white-space: nowrap; }
+  .job.error .pbar i { background: var(--accent); }
+  .job .time { color: var(--muted); text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font: 12.5px "Segoe UI",
+    sans-serif; }
+  .job .act { border: 1px solid var(--border); background: var(--panel2); color: var(--text); border-radius: 8px; font-size: 12px; padding: 4px 9px;
+    cursor: pointer; font-family: inherit; white-space: nowrap; }
   .job .act.stop:hover { border-color: var(--accent); background: var(--accent); }
   .job .act.retry:hover { border-color: var(--ok); background: #14532d; }
   .job.stopped .pbar i { background: var(--muted); }
-  .job .del { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 16px; }
-  .job .del:hover { color: var(--accent); }
-  .job .to { display: flex; gap: 4px; }
-  .job .to button { border: 1px solid var(--border); background: var(--panel2); color: var(--muted); border-radius: 6px;
-    font-size: 11px; padding: 3px 6px; cursor: pointer; }
-  .job .to button.s1:hover, .job .to button.s1.on { border-color: var(--slot1); color: #fff; background: var(--slot1); }
-  .job .to button.s2:hover, .job .to button.s2.on { border-color: var(--slot2); color: #1a1205; background: var(--slot2); }
+  .job .del { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 16px; width: 32px; height: 32px; border-radius: 9px; }
+  .job .del:hover { color: var(--text); background: var(--panel2); }
+
   .empty { padding: 14px; color: var(--muted); }
 
   /* Khung xem video + phụ đề (2 khung, chồng lên nhau) */
   .viewer { margin-bottom: 22px; }
   .viewer-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-  .viewer-head b { font-size: 15px; }
-  .viewer-head .vt { color: var(--muted); font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .work { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: stretch; }
-  .viewer.v1 .player, .viewer.v1 .subs { border-color: color-mix(in srgb, var(--slot1) 45%, var(--border)); }
-  .viewer.v2 .player, .viewer.v2 .subs { border-color: color-mix(in srgb, var(--slot2) 45%, var(--border)); }
-  .player { background: #000; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+  .viewer-head b { font-size: 16px; }
+  .viewer-head .vt { color: var(--muted); font-size: 13px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .work { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: stretch; position: relative; }
+  /* lề trống bên trái video: 4 ô mở cửa sổ chỉnh nhỏ + độ dài thật của từng part. Cửa sổ hẹp không còn lề thì thành 1 hàng phía trên
+     (video giữ nguyên cỡ) */
+  .side { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+  .side[hidden], .lens[hidden] { display: none; }
+  .ksq, .lens { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ksq { flex-wrap: nowrap; }
+  .ksq button { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border); display: grid; place-items: center; font-size: 20px; padding: 0;
+    background: color-mix(in srgb, var(--c, #888) 18%, var(--panel)); color: var(--c, var(--text)); cursor: pointer; position: relative; }
+  .ksq button:hover { border-color: var(--c, var(--text)); }
+  .ksq button.on { background: var(--c, var(--text)); color: #14161b; border-color: #fff; }
+  .ksq .T { font: 700 21px/1 Georgia, "Times New Roman", serif; font-style: normal; }
+  .ksq .tagq { --c: #7ccf9a; font: 700 23px/1 "Segoe UI", sans-serif; }
+  .ksq button.live::after { content: ""; position: absolute; right: -3px; top: -3px; width: 11px; height: 11px; border-radius: 50%; background: #2fa866; border: 2px solid var(--bg); }
+  .sidec { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+  .dlen { display: flex; gap: 2px 8px; align-items: center; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 4px 8px;
+    font-size: 13px; white-space: nowrap; cursor: text; }
+  .dlen:focus-within { border-color: var(--accent); }
+  .dlen input { width: 44px; background: var(--panel2); border: 1px solid var(--border); border-radius: 7px; color: var(--text); padding: 3px 4px; text-align: center;
+    font: 700 16px "Segoe UI", sans-serif; outline: none; appearance: textfield; -moz-appearance: textfield; }
+  .dlen input::-webkit-inner-spin-button, .dlen input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  .lens button { border: 1px solid var(--c); border-left-width: 5px; background: color-mix(in srgb, var(--c) 18%, var(--panel)); color: var(--text);
+    border-radius: 8px; padding: 5px 10px; font: 700 16px/1.3 "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap;
+    text-align: left; cursor: pointer; flex: none; }
+  .lens button.cur { background: color-mix(in srgb, var(--c) 45%, var(--panel)); box-shadow: 0 0 0 1px #fff; }
+  .lens button.old { --c: var(--off); font-weight: 400; }
+  @media (min-width: 1880px) {
+    .side { position: absolute; right: calc(100% + 10px); top: 0; bottom: 0; flex-wrap: nowrap; }
+    .ksq { flex-direction: column; }
+    .sidec { flex-flow: column nowrap; align-items: stretch; max-height: 100%; }
+    .dlen { flex-direction: column; align-items: flex-start; flex: none; }
+    .lens { flex-flow: column nowrap; min-height: 0; overflow-y: auto; padding: 2px; scrollbar-width: none; }
+  }
+
+  .player { background: #000; border-radius: 16px; overflow: hidden; border: 1px solid var(--border); }
   .screen { aspect-ratio: 16/9; background: #000; position: relative; }
   .screen video, .screen iframe, .screen > div { width: 100%; height: 100%; display: block; border: 0; }
   .placeholder { display: grid !important; place-items: center; color: var(--muted); text-align: center; padding: 20px; }
   .placeholder a { color: var(--accent2); }
-  .overlay { padding: 12px 16px; background: var(--panel); border-top: 1px solid var(--border); min-height: 74px; }
+  .overlay { padding: 14px 18px; background: var(--panel); border-top: 1px solid var(--border); min-height: 74px; }
   /* phụ đề xem trước đè lên video: đúng font / màu / cỡ / viền sẽ nung, luôn chính giữa */
   @font-face { font-family: "sub-noto"; src: url(/api/fonts/noto) format("truetype"); font-weight: 100 900; }
   @font-face { font-family: "sub-mplus"; src: url(/api/fonts/mplus) format("truetype"); }
@@ -179,7 +232,7 @@ body.dang #quitBtn { margin-left: auto; }
   .frbox { position: absolute; z-index: 5; display: none; box-sizing: border-box; pointer-events: none;
     border: 2px dashed rgba(255,255,255,.85); box-shadow: 0 0 0 9999px rgba(0,0,0,.6); }
   .frbox.edit { pointer-events: auto; cursor: move; border-color: #facc15; }
-  .frbox.edit::after { content: "✂ kéo 4 góc / 4 cạnh để bỏ logo, viền thừa · kéo giữa để dời"; position: absolute; left: 4px; top: 4px;
+  .frbox.edit::after { content: "kéo 4 góc / 4 cạnh để bỏ logo, viền thừa · kéo giữa để dời"; position: absolute; left: 4px; top: 4px;
     font-size: 11px; color: #fff; background: rgba(0,0,0,.6); padding: 1px 6px; border-radius: 4px; white-space: nowrap; }
   .frbox i { position: absolute; background: #facc15; border: 2px solid #0b0d11; border-radius: 3px; display: none; }
   .frbox.edit i { display: block; }
@@ -198,39 +251,40 @@ body.dang #quitBtn { margin-left: auto; }
   .overlay .vi { font-size: 18px; font-weight: 600; margin-top: 4px; }
 
   /* contain: size -> khung phụ đề không tự kéo dài theo số câu, mà cao đúng bằng khung video bên trái */
-  .subs { background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
-    display: flex; flex-direction: column; contain: size; min-height: 0; }
-  .subs-head { padding: 10px 12px; border-bottom: 1px solid var(--border); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .subs { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; display: flex; flex-direction: column; contain: size;
+    min-height: 0; }
+  .subs-head { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .subs-head input[type=text] { width: 120px; background: var(--panel2); border: 1px solid var(--border); color: var(--text);
     padding: 8px 10px; border-radius: 8px; font-family: Consolas, monospace; font-size: 14px; outline: none; }
   .subs-head input[type=text]:focus { border-color: var(--accent2); }
   .subs-head .sp { flex: 1; }
   .subs-head label { color: var(--muted); font-size: 12px; display: flex; gap: 4px; align-items: center; cursor: pointer; }
-  .cols { display: grid; grid-template-columns: 70px 1fr 1fr; gap: 10px; padding: 8px 12px; color: var(--muted);
-    font-size: 12px; border-bottom: 1px solid var(--border); text-transform: uppercase; letter-spacing: .5px; }
+  .cols { display: grid; grid-template-columns: 70px 1fr 1fr; gap: 10px; padding: 9px 16px; color: var(--muted);
+    font-size: 13px; border-bottom: 1px solid var(--border); }
   .list { overflow-y: auto; flex: 1; min-height: 0; position: relative; }
-  .line { display: grid; grid-template-columns: 70px 1fr 1fr; gap: 10px; padding: 9px 12px;
-    border-bottom: 1px solid #20242d; cursor: pointer; }
+  .line { display: grid; grid-template-columns: 70px 1fr 1fr; gap: 10px; padding: 11px 16px; font-size: 14.5px;
+    border-bottom: 1px solid var(--line); cursor: pointer; }
   .line:hover { background: var(--panel2); }
   .line.active { background: var(--active); box-shadow: inset 3px 0 0 var(--accent); }
-  .line .t { font-family: Consolas, monospace; color: var(--accent2); font-size: 13px; }
+  .line .t { font-family: Consolas, monospace; color: var(--muted); font-size: 13px; }
+  .line.active .t { color: var(--accent2); font-weight: 700; }
   .line .jp { color: var(--jp); }
   .line .vi:empty::after { content: "…"; color: var(--muted); }
   /* nút đặt điểm cắt ngay trên từng câu */
   .cols, .line { grid-template-columns: 70px minmax(0, 1fr) minmax(0, 1fr) 50px; }
   .line > span { overflow-wrap: anywhere; }   /* chữ dài cỡ nào cũng xuống dòng trong cột của nó */
-  .redo { border: 0; background: none; color: var(--accent2); cursor: pointer; font-size: 12px; padding: 0 0 0 8px; text-transform: none; letter-spacing: 0; }
+  .redo { border: 0; background: none; color: var(--accent2); cursor: pointer; font-size: 12px; padding: 0 0 0 8px; }
   .line .mk { display: flex; gap: 4px; opacity: 0; align-self: center; }
   .line:hover .mk { opacity: 1; }
-  .mk button { width: 22px; height: 22px; padding: 0; border: 1px solid var(--border); border-radius: 5px;
-    background: var(--panel2); color: var(--tt); font-weight: 700; cursor: pointer; font-size: 12px; }
-  .mk button:hover { background: var(--tt); color: #00202b; border-color: var(--tt); }
+  .mk button { width: 22px; height: 22px; padding: 0; border: 1px solid var(--border); border-radius: 5px; background: var(--panel2); color:
+    var(--accent2); font-weight: 700; cursor: pointer; font-size: 12px; }
+  .mk button:hover { background: var(--accent); color: var(--onacc); border-color: var(--accent); }
   .line.incut { box-shadow: inset 4px 0 0 var(--pc); }
-  .line.incut.cur { background: color-mix(in srgb, var(--pc) 10%, transparent); }
-  .line.incut.active { box-shadow: inset 4px 0 0 var(--accent); }
+  .line.incut.cur { background: color-mix(in srgb, var(--active) 45%, transparent); }
+  .line.incut.active { box-shadow: inset 4px 0 0 var(--accent); background: var(--active); }
 
   /* Timeline dưới video */
-  .tl { background: #11141a; border-top: 1px solid var(--border); padding: 6px 10px 8px; user-select: none; }
+  .tl { background: var(--panel); border-top: 1px solid var(--border); padding: 10px 14px; user-select: none; }
   .tl-bar { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
   .tl-lbl { color: var(--muted); font-size: 12px; }
   .tl-hint { color: var(--muted); font-size: 11px; margin-top: 5px; line-height: 1.7; }
@@ -271,52 +325,53 @@ body.dang #quitBtn { margin-left: auto; }
   .pk:hover { background: color-mix(in srgb, var(--c) 35%, var(--panel2)); }
   .pk.hit { transform: scale(1.15); background: var(--c); }
   .zb { width: 26px; height: 24px; border: 1px solid var(--border); background: var(--panel2); color: var(--text); border-radius: 6px; cursor: pointer; }
-  .zb:hover { border-color: var(--tt); }
+  .zb:hover { border-color: var(--accent); }
   .zl { color: var(--muted); font-size: 11px; min-width: 26px; text-align: center; font-family: Consolas, monospace; }
-  .tl-track { position: relative; height: 72px; overflow-x: auto; overflow-y: hidden; border-radius: 6px; background: #0b0d11;
-    border: 1px solid var(--border); scrollbar-width: thin; }
+  .tl-track { position: relative; height: 72px; overflow-x: auto; overflow-y: hidden; border-radius: 9px; background: #0d0d0d; border: 1px solid
+    var(--border); scrollbar-width: thin; }
   .tl-inner { position: relative; height: 58px; min-width: 100%; cursor: pointer; touch-action: none; }
   .tl-inner canvas { position: absolute; top: 0; pointer-events: none; }
   .tl-segs { position: absolute; inset: 0; pointer-events: none; }
   .seg { position: absolute; top: 14px; height: 30px; border-radius: 5px; background: color-mix(in srgb, var(--c) 55%, transparent);
-    border: 1px solid var(--c); pointer-events: auto; cursor: grab; overflow: hidden; display: flex; align-items: center; }
+    border: 1px solid var(--c); pointer-events: auto; cursor: grab; overflow: hidden; display: flex; align-items: center; justify-content: center; }
   .seg.cur { background: color-mix(in srgb, var(--c) 80%, transparent); box-shadow: 0 0 0 2px #fff; z-index: 2; }
-  .seg span { font-size: 11px; font-weight: 700; color: #fff; padding: 0 10px; white-space: nowrap; text-shadow: 0 1px 2px #000; pointer-events: none; }
+  .seg span { font-size: 11px; font-weight: 700; color: #fff; white-space: nowrap; text-shadow: 0 1px 2px #000; pointer-events: none; position: relative; z-index: 1; }
   .seg .h { position: absolute; top: 0; bottom: 0; width: 8px; cursor: ew-resize; background: rgba(255,255,255,.35); }
   .seg .h:hover { background: #fff; }
   .seg .h.l { left: 0; } .seg .h.r { right: 0; }
-  .seg.old { background: repeating-linear-gradient(45deg, #2a2f3a 0 6px, #20242d 6px 12px); border-color: #3a404d; cursor: default; }
+  .seg.old { background: repeating-linear-gradient(45deg, #333 0 6px, #262626 6px 12px); border-color: #444; cursor: default; }
   .seg.old span { color: var(--muted); text-shadow: none; }
   .tl-ph { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--accent); pointer-events: none; z-index: 3;
     box-shadow: 0 0 4px var(--accent); }
 
   /* Bảng cắt part TikTok: trái = các mục chỉnh, phải = hình xem trước (dính theo khi cuộn) */
-  .tt { margin-top: 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; border-top: 3px solid var(--tt);
-    container-type: inline-size; --cText: #ff5a52; --cVideo: #7cc4ff; --cSub: #ffd166; --cHide: #b9a5ff; }
+  .tt { margin-top: 18px; background: var(--panel); border: 1px solid var(--border); border-radius: 16px; }
   .tt [hidden] { display: none !important; }
-  .tt-head { padding: 10px 18px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--border); }
+  .tt-head { padding: 14px 20px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--border); }
   .tt-head b { font-size: 16px; }
   .tt-head .info { color: var(--muted); font-size: 12px; }
-  .tt-body { display: grid; grid-template-columns: minmax(0, 1fr) 292px; gap: 24px; padding: 18px; }
-  .tt.collapsed .tt-body { display: none; }
+  .tt-body { display: grid; grid-template-columns: minmax(0, 1fr) 292px; gap: 24px; padding: 20px; }
+  .tt.collapsed .tt-body { height: 0; padding-top: 0; padding-bottom: 0; overflow: hidden; visibility: hidden; }
+  .tt-body:has(> .prev.mini) { grid-template-columns: minmax(0, 1fr); }
   .tt-main { display: grid; gap: 18px; align-content: start; min-width: 0; }
-  .tt .step { font-size: 13px; color: var(--muted); margin: 0 0 6px; font-weight: 600; }
+  .tt .step { font-size: 14px; color: var(--text); margin: 0 0 8px; font-weight: 600; }
   .tt input[type=text], .tt input[type=number], .tt select { background: var(--panel2); border: 1px solid var(--border); color: var(--text);
     padding: 7px 10px; border-radius: 8px; font-size: 14px; outline: none; font-family: inherit; min-width: 0; }
-  .tt input:focus, .tt select:focus { border-color: var(--d, var(--tt)); }
-  .tt button:focus-visible, .tt input[type=range]:focus-visible { outline: 2px solid var(--d, var(--tt)); outline-offset: 2px; }
+  .tt input:focus, .tt select:focus { border-color: var(--d, var(--accent)); }
+  .tt button:focus-visible, .tt input[type=range]:focus-visible { outline: 2px solid var(--d, var(--accent)); outline-offset: 2px; }
   .tt input[type=color] { width: 34px; height: 28px; padding: 0; border: 1px solid var(--border); border-radius: 7px; background: var(--panel2); cursor: pointer; }
   .tt label.ck { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 13px; cursor: pointer; }
   .tt .num { width: 70px; }
   .tt .lk { border: 0; background: none; color: var(--muted); padding: 4px 6px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
   .tt .lk:hover { color: var(--text); }
-  .tt .tbtn.on { border-color: var(--d, var(--tt)); color: var(--d, var(--tt)); }
+  .tt .tbtn.on { border-color: var(--d, var(--accent)); color: var(--d, var(--accent)); }
 
   /* tiêu đề + gợi ý (bấm mới hiện) + chia dòng (bấm mới hiện) */
   .tt .titlebar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: start; }
   .tt .t1 { width: 100%; font-family: "Meiryo", "Yu Gothic UI", sans-serif !important; background: var(--panel2); border: 1px solid var(--border);
-    color: var(--text); padding: 9px 12px; border-radius: 10px; font-size: 16px; line-height: 1.4; outline: none; resize: vertical; height: 66px; min-height: 40px; }
-  .tt .t1:focus { border-color: var(--tt); }
+    color: var(--text); padding: 9px 12px; border-radius: 12px; font-size: 16px; line-height: 1.4; outline: none; resize: vertical; height: 66px;
+    min-height: 40px; }
+  .tt .t1:focus { border-color: var(--accent); }
   .tt .tb { display: grid; gap: 4px; }
   .tt .lines-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
   .tt .lines { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
@@ -325,7 +380,7 @@ body.dang #quitBtn { margin-left: auto; }
   .ideas { margin-top: 10px; }
   .ideas .il { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .ideas .ih { display: flex; gap: 10px; align-items: center; margin-top: 4px; min-height: 28px; }
-  .idea { text-align: left; border: 1px solid var(--border); background: var(--panel2); border-radius: 10px; padding: 10px 12px; cursor: pointer;
+  .idea { text-align: left; border: 1px solid var(--border); background: var(--panel2); border-radius: 12px; padding: 10px 12px; cursor: pointer;
     font-family: inherit; color: var(--text); display: flex; flex-direction: column; gap: 4px; }
   .idea:hover { border-color: var(--cText); }
   .idea.on { border-color: var(--ok); box-shadow: inset 0 0 0 1px var(--ok); }
@@ -333,56 +388,57 @@ body.dang #quitBtn { margin-left: auto; }
   .idea .vi { font-size: 13px; color: var(--muted); line-height: 1.35; }
 
   /* Kiểu hiển thị: 4 thẻ, mỗi lúc mở một. --c = màu gạch dưới khi chưa mở, --d = màu đậm trên khung sáng */
-  .tt [data-ks=text] { --c: var(--cText); --d: #94190f; } .tt [data-ks=video] { --c: var(--cVideo); --d: #124f8c; }
-  .tt [data-ks=sub] { --c: var(--cSub); --d: #6f4200; } .tt [data-ks=hide] { --c: var(--cHide); --d: #4f36a8; }
+  [data-ks=text] { --c: var(--cText); --d: #94190f; } [data-ks=video] { --c: var(--cVideo); --d: #124f8c; }
+  [data-ks=sub] { --c: var(--cSub); --d: #6f4200; } [data-ks=hide] { --c: var(--cHide); --d: #4f36a8; }
   .ks-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-  .ks-tab { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: center; text-align: left; background: var(--panel2);
-    border: 1px solid var(--border); border-bottom: 3px solid var(--c); border-radius: 10px 10px 0 0; padding: 9px 12px; color: var(--text);
-    font: inherit; cursor: pointer; min-height: 60px; }
+  .ks-tab { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: center; text-align: left; background:
+    var(--panel2); border: 1px solid var(--border); border-radius: 12px 12px 0 0; padding: 9px 12px; color: var(--text); font: inherit; cursor: pointer;
+    min-height: 60px; border-bottom-color: var(--c); }
   .ks-tab:hover { border-color: var(--c); }
-  .ks-tab i { font-style: normal; font-size: 20px; grid-row: span 2; }
+  .ks-tab i { font-style: normal; font-size: 19px; grid-row: span 2; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+    background: color-mix(in srgb, var(--c) 18%, var(--panel)); color: var(--c); }
   .ks-tab b { font-size: 15px; white-space: nowrap; }
-  .ks-tab .ico { width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; background: #c8352b; color: #fff;
-    font: 700 19px/1 Georgia, "Times New Roman", serif; }
-  .ks-tab .ico.hd { background: #7a5be0; }
+
   .ks-tab small { grid-column: 2; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ks-tab[aria-selected=true] { background: hsl(38 48% 90%); border-color: var(--d); color: #2a221a; }
-  .ks-tab[aria-selected=true] b { color: var(--d); } .ks-tab[aria-selected=true] small { color: #54483a; }
+  .ks-tab[aria-selected=true] { background: var(--pane); border-color: var(--paneB); color: #232425; border-bottom-color: var(--pane); }
+  .ks-tab[aria-selected=true] b { color: var(--d); } .ks-tab[aria-selected=true] small { color: #555759; }
   .ks-tw { position: relative; display: grid; } .ks-tw .ks-tab { padding-right: 92px; } .ks-tw .ks-tab b { grid-row: span 2; }
   /* công tắc Bật / Tắt nằm ngay trên thẻ, gạt không cần mở thẻ */
+  .ks-tab .ico { font: 700 19px/1 Georgia, "Times New Roman", serif; }
+  .ks-tab[aria-selected=true] i { background: var(--d); color: #fff; }
   .ks-st { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 7px; padding: 10px 4px;
     font-size: 13px; color: var(--muted); cursor: pointer; }
   .ks-st input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
-  .ks-st i { width: 40px; height: 22px; border-radius: 99px; background: #444c5b; position: relative; }
+  .ks-st i { width: 40px; height: 22px; border-radius: 99px; background: var(--off); position: relative; }
   .ks-st i::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .12s; }
   .ks-st input:checked ~ i { background: #2fa866; } .ks-st input:checked ~ i::after { left: 21px; }
-  .ks-st input:focus-visible ~ i { outline: 2px solid var(--tt); outline-offset: 2px; }
-  .ks-st:has(input:checked) { color: #7ee2a8; }
-  .ks-tab[aria-selected=true] + .ks-st { color: #54483a; } .ks-tab[aria-selected=true] + .ks-st:has(input:checked) { color: #0d4f2b; }
-  /* khung mở ra: nền kem sáng ấm */
-  .ks-pane { --panel2: hsl(38 38% 96%); --border: #c4b596; --text: #2a221a; --muted: #54483a; color: var(--text); color-scheme: light;
-    background: hsl(38 48% 90%); border: 2px solid var(--d); border-radius: 0 0 10px 10px; padding: 16px; }
+  .ks-st input:focus-visible ~ i { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .ks-st:has(input:checked) { color: var(--ok); }
+  .ks-tab[aria-selected=true] + .ks-st { color: #555759; } .ks-tab[aria-selected=true] + .ks-st:has(input:checked) { color: #0d4f2b; }
+  /* khung mở ra: nền xám sáng dịu */
+  .ks-pane { --panel2: #fbfbfb; --border: var(--paneB); --text: #232425; --muted: #555759; color: var(--text); color-scheme: light; background:
+    var(--pane); border: 1px solid var(--paneB); border-radius: 0 0 14px 14px; padding: 20px; margin-top: -1px; }
   .ks-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 28px; }
   .ks-cols > section + section { border-left: 1px solid var(--border); padding-left: 28px; }
   .ks-pane h4 { margin: 0 0 10px; font-size: 14px; color: var(--d); display: flex; align-items: center; gap: 8px; min-height: 28px; }
   .ks-pane h4 .lk { margin-left: auto; font-weight: 400; }
   .ks-r { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; align-items: center; min-height: 34px; margin-bottom: 8px; }
-  .ks-r > span:first-child { color: #3a3026; font-size: 14px; }
+  .ks-r > span:first-child { color: #343536; font-size: 14px; }
   .ks-r select { width: 100%; }
   .ks-note { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
   .ks-off { font-size: 14px; } .ks-off:not(:last-child) { margin-bottom: 12px; }
   .ks-sl { display: grid; grid-template-columns: minmax(0, 1fr) 46px; gap: 10px; align-items: center; }
   .ks-sl output { font-variant-numeric: tabular-nums; text-align: right; font-size: 14px; }
   .ks-sl input[type=range] { width: 100%; height: 20px; margin: 0; appearance: none; -webkit-appearance: none; background: none; cursor: pointer; --p: 0%; }
-  .ks-sl input::-webkit-slider-runnable-track { height: 6px; border-radius: 9px; background: linear-gradient(90deg, var(--d) var(--p), #c2b496 var(--p)); }
+  .ks-sl input::-webkit-slider-runnable-track { height: 6px; border-radius: 9px; background: linear-gradient(90deg, var(--d) var(--p), #bcbcbc var(--p)); }
   .ks-sl input::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 50%; background: var(--d); border: 0; }
-  .ks-sl input::-moz-range-track { height: 6px; border-radius: 9px; background: #c2b496; }
+  .ks-sl input::-moz-range-track { height: 6px; border-radius: 9px; background: #bcbcbc; }
   .ks-sl input::-moz-range-progress { height: 6px; border-radius: 9px; background: var(--d); }
   .ks-sl input::-moz-range-thumb { width: 18px; height: 18px; border: 0; background: var(--d); }
   .ks-pane input[type=checkbox] { accent-color: var(--d); width: 16px; height: 16px; }
   .seg2 { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
   .seg2 button { border: 0; background: var(--panel2); color: var(--muted); padding: 7px 8px; cursor: pointer; font-family: inherit; font-size: 14px; }
-  .seg2 button.on { background: var(--d); color: #fbf6ee; font-weight: 600; }
+  .seg2 button.on { background: var(--d); color: #fff; font-weight: 600; }
   .sw { display: flex; gap: 6px; flex-wrap: wrap; }
   .swrow { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; } .swrow .sw { display: contents; }
   .swc { width: 26px; height: 26px; border-radius: 7px; border: 1px solid #0006; cursor: pointer; position: relative; padding: 0; }
@@ -397,13 +453,11 @@ body.dang #quitBtn { margin-left: auto; }
   .cvlist .cvr { background: var(--panel2); border: 1px solid var(--border); border-radius: 6px; padding: 2px 4px 2px 8px; font-family: Consolas, monospace; font-size: 12px; }
   .cvlist .cvr .ic { background: none; border: 0; color: inherit; cursor: pointer; }
   .ks-btns { display: flex; gap: 8px; flex-wrap: wrap; }
-  .ks-pane .cvedit.on, .ks-pane .fredit.on { background: var(--d); color: #fbf6ee; font-weight: 600; }
+  .ks-pane .cvedit.on, .ks-pane .fredit.on { background: var(--d); color: #fff; font-weight: 600; }
 
   /* các part + thanh nút dưới cùng */
-  .tt .addrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .tt .addrow span { color: var(--muted); font-size: 13px; }
-  .tt .quick { flex: 1 1 280px; font-family: Consolas, monospace !important; }
-  .cuts .pill { display: inline-block; padding: 2px 10px; border-radius: 6px; font-weight: 700; color: #14161b; background: var(--c); }
-  .cuts tr.cur td { background: color-mix(in srgb, var(--c) 10%, transparent) !important; }
+  .cuts .pill { display: inline-block; padding: 3px 11px; border-radius: 8px; font-weight: 700; color: #14161b; background: var(--c); }
+  .cuts tr.cur td { background: var(--active) !important; }
   .cuts tr.cur td:first-child { box-shadow: inset 3px 0 0 var(--c) !important; }
   .tt .hist { color: var(--muted); font-size: 12px; margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .tt .hist .hp { background: var(--panel2); border: 1px solid var(--border); border-radius: 6px; padding: 2px 4px 2px 8px; color: var(--text); }
@@ -412,23 +466,22 @@ body.dang #quitBtn { margin-left: auto; }
   .tt .more > span { display: flex; gap: 8px; align-items: center; }
   .tt .more code { color: var(--text); background: var(--panel2); padding: 4px 8px; border-radius: 6px; font-size: 12px; }
   .tt .hkpost { width: 130px; cursor: pointer; font: 12px Consolas, monospace !important; padding: 5px 8px !important; }
-  .tbtn { border: 1px solid var(--border); background: var(--panel2); color: var(--text); border-radius: 8px;
-    padding: 8px 12px; cursor: pointer; font-family: inherit; font-size: 13px; white-space: nowrap; }
-  .tbtn:hover { border-color: var(--tt); }
-  .tbtn.main { background: var(--tt); border-color: var(--tt); color: #00202b; font-weight: 700; padding: 9px 18px; }
+  .tbtn { border: 1px solid var(--border); background: var(--panel2); color: var(--text); border-radius: 10px; padding: 8px 12px; cursor: pointer;
+    font-family: inherit; font-size: 13px; white-space: nowrap; }
+  .tbtn:hover { border-color: var(--accent); }
+  .tbtn.main { background: var(--accent); border-color: var(--accent); color: var(--onacc); font-weight: 700; padding: 11px 24px; font-size: 15px; }
   .tbtn:disabled { opacity: .45; cursor: default; }
   .cuts { width: 100%; border-collapse: collapse; font-size: 13px; }
-  .cuts th { text-align: left; color: var(--muted); font-weight: 400; font-size: 11px; text-transform: uppercase;
-    letter-spacing: .5px; padding: 6px 6px; border-bottom: 1px solid var(--border); }
-  .cuts td { padding: 5px 6px; border-bottom: 1px solid #20242d; vertical-align: middle; }
+  .cuts th { text-align: left; color: var(--muted); font-weight: 400; font-size: 12.5px; padding: 6px; border-bottom: 1px solid var(--border); }
+  .cuts td { padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
   .cuts td input { width: 86px; font-family: Consolas, monospace !important; padding: 5px 7px !important; }
   .cuts .pn { font-family: "Meiryo", sans-serif; white-space: nowrap; cursor: pointer; }
   .cuts .len { color: var(--muted); font-family: Consolas, monospace; white-space: nowrap; }
   .cuts .st { min-width: 150px; font-size: 12px; }
   .cuts .st .pbar { height: 5px; background: var(--panel2); border-radius: 99px; overflow: hidden; margin-top: 3px; }
-  .cuts .st .pbar i { display: block; height: 100%; background: var(--tt); transition: width .5s; }
-  .cuts .ok { color: var(--ok); } .cuts .bad { color: #fca5a5; } .cuts .warn { color: var(--warn); }
-  .cuts .ic { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 14px; padding: 2px 4px; text-decoration: none; }
+  .cuts .st .pbar i { display: block; height: 100%; background: var(--accent); transition: width .5s; }
+  .cuts .ok { color: var(--ok); } .cuts .bad { color: var(--bad); } .cuts .warn { color: var(--warn); }
+  .cuts .ic { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 15px; padding: 2px 4px; text-decoration: none; }
   .cuts .ic:hover { color: var(--text); }
   .cuts .empty { color: var(--muted); padding: 12px 6px; }
   .tbtn.next { border-color: var(--ok); color: var(--ok); font-weight: 700; }
@@ -436,20 +489,44 @@ body.dang #quitBtn { margin-left: auto; }
   .tt .warns { color: var(--warn); font-size: 13px; white-space: pre-line; } .tt .warns:not(:empty) { margin-top: 8px; }
   .tt .foot { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 14px; }
   .tt .foot .note { color: var(--muted); font-size: 13px; } .tt .foot .sp { flex: 1; }
-  .tt .prev { position: sticky; top: 12px; align-self: start; text-align: center; text-wrap: balance; color: var(--muted); font-size: 12px; }
-  .tt .pvimg { position: relative; border-radius: 12px; overflow: hidden; background: #000; }
+  .tt .prev { position: sticky; top: 76px; align-self: start; text-align: center; text-wrap: balance; color: var(--muted); font-size: 12px; }
+  .tt .pvimg { position: relative; border-radius: 16px; overflow: hidden; background: #000; }
   .tt .prev img { width: 100%; display: block; aspect-ratio: 9/16; transition: opacity .15s; }
   .tt .prev.loading img { opacity: .45; }
   .tt .pvcap { margin-top: 8px; } .tt .prev.loading .pvcap { color: var(--warn); }
+  /* cửa sổ chỉnh nhỏ: chính là khung của thẻ, nổi lên trên, kéo bằng thanh tên */
+  .ks-pane.win { position: fixed; z-index: 36; width: 340px; margin: 0; padding: 0 16px 16px; border-radius: 14px; max-height: calc(100vh - 16px);
+    overflow-y: auto; box-shadow: 0 14px 44px #000b; visibility: visible; }
+  .ks-pane.win .ks-cols { grid-template-columns: minmax(0, 1fr); }
+  .ks-pane.win .ks-cols > section + section { border: 0; border-top: 1px solid var(--border); padding: 8px 0 0; }
+  .ks-wh { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; margin: 0 -16px 8px; padding: 8px 8px 8px 16px; background: var(--d);
+    color: #fff; cursor: move; user-select: none; touch-action: none; }
+  .ks-wh b { flex: 1; font-size: 15px; }
+  .ks-wh .ks-st { position: relative; right: auto; top: auto; transform: none; color: #fff !important; padding: 4px; }
+  .ks-wh button { width: 32px; height: 32px; border: 0; border-radius: 8px; background: #fff3; color: #fff; font-size: 15px; cursor: pointer; }
+  .ks-wh button:hover { background: #fff5; }
+  .ks-ph { background: var(--pane); color: #232425; border: 1px solid var(--paneB); border-radius: 0 0 14px 14px; padding: 14px 20px; margin-top: -1px;
+    display: flex; gap: 12px; align-items: center; font-size: 14px; }
+  .ks-ph button { border: 1px solid var(--paneB); background: #fbfbfb; color: #232425; border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  /* ảnh xem trước thu nhỏ: nổi trên trang, kéo đi đâu cũng được, kéo góc dưới phải để đổi cỡ */
+  .pvmini { position: absolute; right: 8px; top: 8px; z-index: 3; width: 34px; height: 34px; border-radius: 9px; border: 1px solid #fff5; background: #000a; color: #fff;
+    font-size: 18px; display: grid; place-items: center; cursor: pointer; padding: 0; }
+  .pvmini:hover { background: #000; border-color: #fff; }
+  .pvgrip { display: none; }
+  .tt .prev.mini { position: fixed; z-index: 35; top: 0; visibility: visible; }
+  .prev.mini .pvimg { border: 1px solid #fff6; box-shadow: 0 14px 44px #000b; border-radius: 14px; cursor: move; touch-action: none; user-select: none; }
+  .prev.mini > :not(.pvimg) { display: none; }
+  .prev.mini .pvgrip { display: block; position: absolute; right: 0; bottom: 0; width: 24px; height: 24px; z-index: 3; cursor: nwse-resize; touch-action: none;
+    background: linear-gradient(135deg, transparent 50%, #fffb 50% 58%, transparent 58% 70%, #fffb 70% 78%, transparent 78%); }
   /* vùng bấm trên hình xem trước: mở đúng thẻ chỉnh */
   .pvhit { position: absolute; border: 2px solid transparent; background: none; padding: 0; cursor: pointer; border-radius: 4px; }
   .pvhit:hover, .pvhit.hot { border-color: var(--c); }
   .pvhit em { position: absolute; right: 3px; top: 3px; font: 600 11px "Segoe UI", sans-serif; color: #14161b; background: var(--c); padding: 1px 6px; border-radius: 4px; opacity: 0; }
   .pvhit:hover em { opacity: 1; }
-  @container (max-width: 1290px) { .ks-tabs { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; } .ks-st span { display: none; }
+  @media (max-width: 1357px) { .ks-tabs { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; } .ks-st span { display: none; }
     .ks-tw .ks-tab { padding-right: 58px; } .ks-tab { padding-left: 9px; column-gap: 7px; } .ks-tab b { font-size: 14px; }
     .ks-cols { gap: 0 18px; } .ks-cols > section + section { padding-left: 18px; } }
-  @container (max-width: 1040px) { .tt-body { grid-template-columns: minmax(0, 1fr); } .tt .prev { position: static; grid-row: 1; width: 260px; justify-self: center; }
+  @media (max-width: 1107px) { .tt-body { grid-template-columns: minmax(0, 1fr); } .tt .prev { position: static; grid-row: 1; width: 260px; justify-self: center; }
     .ks-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ks-cols, .ideas .il { grid-template-columns: minmax(0, 1fr); }
     .ks-cols > section + section { border: 0; padding: 14px 0 0; } }
 
@@ -460,7 +537,7 @@ body.dang #quitBtn { margin-left: auto; }
   .hk .lb { font-size: 13px; }
   .hk .key { border: 1px solid var(--border); border-bottom-width: 3px; background: var(--panel2); color: var(--text); border-radius: 7px;
     padding: 5px 8px; font-family: Consolas, monospace; font-size: 12px; cursor: pointer; min-height: 30px; }
-  .hk .key:hover { border-color: var(--tt); }
+  .hk .key:hover { border-color: var(--accent); }
   .hk .key.wait { border-color: var(--warn); color: var(--warn); animation: blink 1s infinite; }
   .hk .key.none { color: var(--muted); font-style: italic; }
   .hk .key.dup { border-color: var(--accent); }
@@ -472,8 +549,8 @@ body.dang #quitBtn { margin-left: auto; }
   .kbtoast kbd { background: var(--panel2); border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; font-size: 12px; margin-right: 6px; }
   .modal { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: grid; place-items: center; z-index: 60; }
   .modal[hidden] { display: none; }
-  .mbox { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; width: min(620px, calc(100vw - 32px));
-    display: flex; flex-direction: column; gap: 8px; }
+  .mbox { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 20px; width: min(620px, calc(100vw - 32px)); display:
+    flex; flex-direction: column; gap: 8px; }
   .mbox label { display: flex; gap: 8px; align-items: center; color: var(--text); }
   .mbox label input[type=text], .mbox > input, .mbox select { flex: 1; background: var(--panel2); border: 1px solid var(--border); color: var(--text);
     padding: 8px 10px; border-radius: 8px; font-family: inherit; font-size: 13px; }
@@ -483,21 +560,30 @@ body.dang #quitBtn { margin-left: auto; }
   .vpnbox[hidden] { display: none; }
 
   /* Thông báo góc trên bên phải */
-  .toasts { position: fixed; top: 16px; right: 16px; display: flex; flex-direction: column; gap: 10px; z-index: 50; }
-  .toast { background: #14532d; border: 1px solid #22c55e; color: #fff; padding: 12px 14px; border-radius: 10px;
-    box-shadow: 0 8px 24px rgba(0,0,0,.4); display: flex; gap: 10px; align-items: flex-start; max-width: 340px;
-    animation: slide .3s ease-out; }
-  .toast button { background: none; border: 0; color: #bbf7d0; cursor: pointer; font-size: 16px; margin-left: auto; }
-  .toast.bad { background: #4c1414; border-color: #f87171; } .toast.bad button { color: #fecaca; }
+  .toasts { position: fixed; top: 72px; right: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; z-index: 50; }
+  /* nền màu đặc (xanh = xong, đỏ = lỗi) để thấy ngay trên nền tối; lúc mới hiện nháy viền 3 lần */
+  .toast { --t: #17834a; background: var(--t); color: #fff; border: 2px solid #ffffffb3; padding: 14px 12px 14px 16px; border-radius: 14px; font-size: 16px;
+    font-weight: 600; line-height: 1.4; display: flex; gap: 12px; align-items: center; width: max-content; max-width: min(420px, calc(100vw - 32px));
+    box-shadow: 0 12px 36px #000c; animation: slide .3s ease-out, toastring .8s ease-out .3s 3; }
+  .toast > span:first-child { width: 34px; height: 34px; border-radius: 50%; background: #fff; color: var(--t); display: grid; place-items: center; flex: none; font-size: 19px; }
+  .toast > span:first-child .i { stroke-width: 2.8; }
+  .toast button { background: #ffffff2e; border: 0; border-radius: 8px; color: #fff; cursor: pointer; font-size: 16px; margin-left: auto; width: 32px; height: 32px; flex: none; }
+  .toast button:hover { background: #ffffff52; }
+  .toast.bad { --t: #c62828; }
+  @keyframes toastring { from { outline: 0 solid var(--t); outline-offset: 0; } 40% { outline: 6px solid color-mix(in srgb, var(--t) 70%, transparent); }
+    to { outline: 14px solid transparent; outline-offset: 0; } }
+  @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
   .stale { background: #7c2d12; color: #fff; padding: 10px 24px; font-weight: 600; text-align: center; border-bottom: 1px solid #f97316; }
   .stale[hidden] { display: none; }
   @keyframes slide { from { transform: translateX(120%); opacity: 0; } to { transform: none; opacity: 1; } }
 
+  @media (max-width: 1250px) { header { flex-wrap: wrap; gap: 10px; } .brand small { display: none; } header .stats { flex-wrap: wrap; } }
   @media (max-width: 1200px) { .inputs { grid-template-columns: 1fr; } }
   @media (max-width: 1000px) {
     .inputs, .work { grid-template-columns: 1fr; }
     .subs { contain: none; height: 520px; }   /* màn hình hẹp: phụ đề nằm dưới video */
-    .job { grid-template-columns: 22px 1fr 70px 28px 28px; } .job .time { display: none; }
+    .job, .job.done { grid-template-columns: 72px minmax(0, 1fr) 32px 32px; gap: 10px; padding: 10px 12px; } .job .time, .job .pbar { display: none; }
+    .thumb { width: 72px; height: 41px; }
     main { padding: 16px; }
   }
 </style>
@@ -506,6 +592,7 @@ body.dang #quitBtn { margin-left: auto; }
 <div class="stale" id="staleBar" hidden>⚠️ Tool vừa được cập nhật nhưng vẫn đang chạy bản cũ — tắt cửa sổ đen (cmd) của tool rồi mở lại
   tool, sau đó tải lại trang này. Chưa làm thì các nút mới sẽ báo lỗi.</div>
 <header>
+  <div class="brand"><img src="/favicon.ico" alt=""><span><b>Phan Hoàng Việt</b><small>Cắt video, đăng TikTok</small></span></div>
   <div class="tabs">
     <button id="tabCut" class="on" title="Tải video, phụ đề, cắt part">✂ Cắt video</button>
     <button id="tabDang" title="Kênh đang mở để đăng: IP Tokyo, Firefox TikTok Studio, thư mục video, sổ đã đăng">📤 Đăng TikTok</button>
@@ -514,9 +601,9 @@ body.dang #quitBtn { margin-left: auto; }
     <span>Đang làm: <b id="stRun">0</b></span>
     <span>Đang chờ: <b id="stWait">0</b></span>
     <span>Xong: <b id="stDone">0</b></span>
-    <button class="folder-link" id="hkBtn" style="font-size:13px" title="Gán phím tắt cho các thao tác hay dùng">⌨ Phím tắt</button>
-    <button class="folder-link" id="netBtn" style="font-size:13px">⚙ Mạng YouTube</button>
-    <button class="folder-link" id="clBtn" style="font-size:13px" title="Tự xoá video gốc đã xuất part và bản xem nhẹ để lâu">🧹 Tự dọn ổ đĩa</button>
+    <button class="folder-link" id="hkBtn" title="Gán phím tắt cho các thao tác hay dùng">⌨ Phím tắt</button>
+    <button class="folder-link" id="netBtn">⚙ Mạng YouTube</button>
+    <button class="folder-link" id="clBtn" title="Tự xoá video gốc đã xuất part và bản xem nhẹ để lâu">🧹 Tự dọn ổ đĩa</button>
   </div>
   <button id="quitBtn" title="Tắt hẳn tool. Đóng cửa sổ này thì tool vẫn chạy ngầm">⏻ Tắt tool</button>
 </header>
@@ -526,13 +613,13 @@ body.dang #quitBtn { margin-left: auto; }
   <p class="mh">Dấu hiệu: báo “YouTube đang chặn…”, không lấy được phụ đề, tải video lỗi 403/429.
     Cách dễ nhất: bật VPN đổi IP (vd <b>Cloudflare WARP</b> miễn phí — tải ở 1.1.1.1) hoặc phát Wi-Fi từ điện thoại, rồi bấm “Thử kết nối”.</p>
   <label>Dùng đăng nhập YouTube từ
-    <select id="ckSel"><option value="">Không dùng</option><option value="ytphu">🦊 Firefox riêng (tài khoản YouTube phụ)</option>
+    <select id="ckSel"><option value="">Không dùng</option><option value="ytphu">Firefox riêng (tài khoản YouTube phụ)</option>
       <option value="firefox">Firefox</option><option value="edge">Microsoft Edge</option>
       <option value="chrome">Google Chrome</option><option value="file">File cookies.txt…</option></select></label>
   <input type="text" id="ckFile" placeholder="Đường dẫn file cookies.txt (xuất bằng tiện ích “Get cookies.txt LOCALLY”)" hidden>
   <div class="row" id="ytphuRow" style="align-items:center" hidden><span class="mh" style="flex:1">Firefox riêng chỉ để đăng nhập
     YouTube (không đụng hồ sơ TikTok). Đăng xuất / hết hạn thì mở lại để đăng nhập.</span>
-    <button class="btn s1" id="ytphuOpen" style="padding:6px 12px">🦊 Mở để đăng nhập</button></div>
+    <button class="btn s1" id="ytphuOpen" style="padding:6px 12px">↗ Mở để đăng nhập</button></div>
   <p class="mh">Đăng nhập YouTube trên trình duyệt đó trước. Chrome/Edge bản mới đôi khi khoá cookies khi đang mở — nếu lỗi, đóng trình duyệt hoặc dùng Firefox / file cookies.txt.</p>
   <div id="vpnBox" class="vpnbox" hidden>
     <p class="mh"><b>ExpressVPN</b> — tool không tự bật VPN khi tải. Bị YouTube chặn thì anh tự bật VPN, hoặc bấm nút
@@ -566,7 +653,7 @@ body.dang #quitBtn { margin-left: auto; }
 
 <main>
   <section class="inputs">
-    <div class="card slot1">
+    <div class="card">
       <label>▶ Link YouTube <small>— có lồng tiếng Nhật của YouTube thì tải luôn; không có thì tự lồng tiếng Nhật theo phụ đề</small></label>
       <div class="row">
         <input id="yt1" placeholder="https://www.youtube.com/watch?v=...   (dán nhiều link cách nhau bằng dấu cách)">
@@ -634,7 +721,12 @@ body.dang #quitBtn { margin-left: auto; }
     <button class="btn" style="background:var(--panel2)" id="hkClose">Đóng</button><button class="btn s1" id="hkSave">Lưu</button></div>
 </div></div>
 
+<script src="/icons.js"></script>
 <script>
+// tool đang mở còn là bản cũ (chưa có /icons.js): vẫn chạy bình thường, chỉ hiện ký hiệu thay cho hình
+if (typeof ico === "undefined") Object.assign(window, { ico: h => h, icon: () => "", icoPage() {}, setT: (el, s) => { el.textContent = s ?? ""; },
+  escRaw: s => String(s ?? "").replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`) });
+icoPage();
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60;
@@ -662,20 +754,6 @@ const fmtC = s => { if (s == null || isNaN(s)) return ""; s = Math.round(s * 10)
 const parseC = str => { str = String(str ?? "").trim().replace(/[：]/g, ":").replace(/,/g, ".");
   if (!str) return null; const p = str.split(":").map(Number); if (p.some(isNaN)) return null;
   return p.reduce((a, n) => a * 60 + n, 0); };
-// "4:08 +50, 6:45-7:35, đoạn 3 cắt từ 9:10 thêm 40 giây" -> [{start, end}]
-function parseQuick(text) {
-  const out = [], bad = [];
-  for (let item of text.split(/[;\n、,]+/)) {
-    const raw = item.trim(); if (!raw) continue;
-    item = raw.toLowerCase().replace(/(đoạn|phần|part|パート)\s*\d+\s*:?/g, " ").replace(/cắt|từ|lúc/g, " ").trim();
-    let m = item.match(/^(\S+)\s*(?:-|~|〜|→|đến|tới)\s*(\S+)$/);
-    if (m) { const a = parseC(m[1]), b = parseC(m[2]); if (a != null && b != null && b > a) { out.push({ start: a, end: b }); continue; } }
-    m = item.match(/^(\S+)\s*(?:\+|thêm|dài)\s*([\d:.]+)\s*(?:s|giây|g)?$/);
-    if (m) { const a = parseC(m[1]), d = parseC(m[2]); if (a != null && d) { out.push({ start: a, end: a + d }); continue; } }
-    bad.push(raw);
-  }
-  return { cuts: out, bad };
-}
 // so 2 object không phụ thuộc thứ tự các mục (tool trả JSON đã xếp theo chữ cái), số lệch < 0.001 coi như bằng
 function sameObj(a, b) {
   if (Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => sameObj(x, b[i]));
@@ -755,6 +833,32 @@ const slider = (name, attr, min, max, step, unit = "", title = "") => { const [,
   return `<div class="ks-r" title="${title}"><span>${name}</span><div class="ks-sl"><input type="range" data-${k}="${v}" min="${min}" max="${max}" step="${step}" aria-label="${name}">
     <output><span data-${k === "s" ? "v" : "sv"}="${v}"></span>${unit}</output></div></div>`; };
 
+const KS_TABS = [["text", "Chữ", ""], ["video", "Video và nền", "film"], ["sub", "Phụ đề Nhật", "sub"], ["hide", "Che phụ đề gốc", "mask"]];   // thẻ: mã, tên, hình
+/* ô nổi (cửa sổ chỉnh nhỏ, ảnh xem trước thu nhỏ): kéo bằng `grip`, luôn nằm trong màn hình, nhớ chỗ cho lần sau */
+class Floater {
+  constructor(el, grip, key, cls, start) {
+    this.el = el; this.key = key; this.start = start; this.cls = cls;
+    grip.addEventListener("pointerdown", e => { const box = this.box(); if (!box || e.button || e.target.closest("[data-nodrag]")) return;
+      const r = box.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY; let moved = false;
+      const mv = ev => { if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return;
+        if (!moved) { moved = true; grip.setPointerCapture(e.pointerId); }
+        this.put(r.left + ev.clientX - x0, r.top + ev.clientY - y0); };
+      const up = () => { ["pointermove", "pointerup", "pointercancel"].forEach((n, i) => removeEventListener(n, i ? up : mv));
+        if (!moved) return;
+        this.save(); const stop = ev => { ev.stopPropagation(); ev.preventDefault(); };   // vừa kéo xong: không tính là bấm
+        grip.addEventListener("click", stop, { capture: true, once: true }); setTimeout(() => grip.removeEventListener("click", stop, true), 50); };
+      ["pointermove", "pointerup", "pointercancel"].forEach((n, i) => addEventListener(n, i ? up : mv)); });
+    addEventListener("resize", () => this.fit());
+  }
+  box() { const b = this.el(); return b && b.classList.contains(this.cls) ? b : null; }
+  put(x, y) { const b = this.box(); if (!b) return;
+    this.x = Math.max(4, Math.min(x, innerWidth - b.offsetWidth - 20)); this.y = Math.max(4, Math.min(y, innerHeight - b.offsetHeight - 4));
+    b.style.left = this.x + "px"; b.style.top = this.y + "px"; }
+  fit() { if (this.box()) this.put(this.x, this.y); }
+  show() { let p; try { p = JSON.parse(localStorage.getItem(this.key)); } catch {} this.put(...(p || this.start())); }
+  save() { try { localStorage.setItem(this.key, JSON.stringify([this.x, this.y])); } catch {} }
+}
+
 class TikTok {
   constructor(viewer, root) {
     this.v = viewer; this.job = null; this.cuts = []; this.cur = null; this.parts = []; this.msg = "";
@@ -770,7 +874,7 @@ class TikTok {
     /* --- timeline ngay dưới video --- */
     const tl = document.createElement("div");
     tl.className = "tl"; tl.hidden = true;
-    tl.innerHTML = `
+    tl.innerHTML = ico(`
       <div class="tl-bar">
         <span class="tl-lbl">Part:</span>
         ${[1, 2, 3].map(k => `<button class="pk" data-k="${k}" style="--c:${PART_COLORS[k - 1]}"
@@ -784,14 +888,14 @@ class TikTok {
       </div>
       <div class="tl-track"><div class="tl-inner"><canvas></canvas><div class="tl-segs"></div><div class="tl-ph"></div></div></div>
       <div class="clipbar" hidden></div>
-      <div class="tl-hint"></div>`;
+      <div class="tl-hint"></div>`);
     viewer.el.screen.after(tl);
     renderKeyHints();
 
     /* --- bảng cắt part --- */
     const box = document.createElement("div");
     box.className = "tt"; box.hidden = true;   // chỉ hiện khi khung xem đã mở một video
-    box.innerHTML = `
+    box.innerHTML = ico(`
       <div class="tt-head"><b>✂ Cắt part TikTok</b>
         <span class="info zoominfo">9:16 · thu phóng 100% · 1.1x · 30fps · +5 dB</span>
         <span style="margin-left:auto" class="info enc"></span>
@@ -817,10 +921,11 @@ class TikTok {
               <button class="ks-tab" role="tab" data-ks="video"><i aria-hidden="true">🎬</i><b>Video và nền</b><small class="ks-svideo"></small></button>
               <div class="ks-tw" role="presentation"><button class="ks-tab" role="tab" data-ks="sub"><i aria-hidden="true">💬</i><b>Phụ đề Nhật</b></button>
                 <label class="ks-st" title="Bật / tắt phụ đề Nhật nung vào video này"><span>Tắt</span><input type="checkbox" role="switch" class="subon" aria-label="Bật tắt phụ đề Nhật"><i></i></label></div>
-              <div class="ks-tw" role="presentation"><button class="ks-tab" role="tab" data-ks="hide"><i class="ico hd" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="3.5" width="16" height="13" rx="2.5"/><path d="M5.5 12.8h3M11.5 12.8h3"/><path d="M3 18 17 2" stroke="#7a5be0" stroke-width="5"/><path d="M3 18 17 2"/></svg></i><b>Che phụ đề gốc</b></button>
+              <div class="ks-tw" role="presentation"><button class="ks-tab" role="tab" data-ks="hide"><i aria-hidden="true">${icon("mask")}</i><b>Che phụ đề gốc</b></button>
                 <label class="ks-st" title="Bật / tắt hộp che phụ đề có sẵn trong video gốc"><span>Tắt</span><input type="checkbox" role="switch" class="cvon" aria-label="Bật tắt che phụ đề gốc"><i></i></label></div>
             </div>
 
+            <div class="ks-ph" hidden><span>Đang chỉnh ở cửa sổ nhỏ.</span><button>Đưa về đây</button></div>
             <div class="ks-pane" role="tabpanel" data-ks="text"><div class="ks-cols">
               <section><h4>Màu và font (cả hai)</h4>
                 <div class="ks-r"><span>Màu chữ</span><div class="seg2"><button data-tc="white" title="Chữ trắng viền tối">Trắng</button><button data-tc="black" title="Chữ đen viền trắng">Đen</button></div></div>
@@ -870,7 +975,7 @@ class TikTok {
               </div></div>
 
             <div class="ks-pane cb" role="tabpanel" data-ks="hide" hidden>
-              <div class="ks-off cvinfo">Đang tắt cho video này. Gạt công tắc trên thẻ để bật khi video gốc có sẵn phụ đề cần che.</div>
+              <div class="ks-off cvinfo">Đang tắt cho video này. Gạt công tắc ở trên để bật khi video gốc có sẵn phụ đề cần che.</div>
               <div class="ks-cols cb-body">
                 <section><h4>Vị trí hộp</h4><button class="tbtn cvedit" title="Hiện khung trên video để kéo đúng chỗ phụ đề gốc">✋ Kéo khung trên video</button></section>
                 <section><h4>Kiểu che</h4>
@@ -886,9 +991,6 @@ class TikTok {
           </div>
           <div>
             <p class="step">Các part</p>
-            <div class="addrow"><input type="text" class="quick" aria-label="Nhập nhanh các đoạn" placeholder="Nhập nhanh: 4:08 +50, 6:45-7:35  (+50 = thêm 50 giây)">
-              <button class="tbtn addq">Thêm</button>
-              <span title="Bấm phím 1 / 2 / 3 hoặc ⟦ ở câu phụ đề: điểm cuối tự đặt sau ngần này giây">Phím 1 / 2 / 3 tự lấy</span><input type="number" class="num deflen" min="0" value="40" aria-label="Số giây mỗi part"><span>giây</span></div>
             <table class="cuts"><thead><tr><th>Part</th><th>Đầu</th><th>Cuối</th><th>Dài (gốc → TikTok)</th><th>Trạng thái</th><th></th></tr></thead>
               <tbody></tbody></table>
             <div class="hist"></div>
@@ -912,7 +1014,8 @@ class TikTok {
                 <label class="ck"><input type="checkbox" class="hkpost2"> bấm 2 lần</label></span></div>
           </div>
         </div>
-        <div class="prev"><div class="pvimg"><img alt="Xem trước khung TikTok">
+        <div class="prev"><div class="pvimg"><img alt="Xem trước khung TikTok" draggable="false">
+            <button class="pvmini" data-nodrag></button><i class="pvgrip" data-nodrag title="Kéo để đổi cỡ"></i>
             <button class="pvhit" data-ks="video" data-hit="video"><em>Video và nền</em></button>
             <button class="pvhit" data-ks="hide" data-hit="hide"><em>Che phụ đề</em></button>
             <button class="pvhit" data-ks="sub" data-hit="sub"><em>Phụ đề</em></button>
@@ -920,10 +1023,10 @@ class TikTok {
             <button class="pvhit" data-ks="text" data-hit="t2"><em>Chữ</em></button></div>
           <div class="pvcap">Xem trước (khung hình thật)</div>
           <div style="margin-top:2px">Bấm vào chữ hoặc video trên hình để mở đúng chỗ chỉnh</div></div>
-      </div>`;
+      </div>`);
     root.appendChild(box);
     const q = s => box.querySelector(s);
-    this.el = { box, tl, t1: q(".t1"), first: q(".first"), quick: q(".quick"), deflen: q(".deflen"), body: q("tbody"),
+    this.el = { box, tl, t1: q(".t1"), first: q(".first"), deflen: root.querySelector(".deflen"), body: q("tbody"),
       warns: q(".warns"), go: q(".go"), next: q(".next"), note: q(".note"), img: q(".prev img"), enc: q(".enc"),
       lines: q(".lines"), sw: q(".sw:not(.subsw)"), font: q(".font"), fpath: q(".fpath"), hist: q(".hist"), attach: q(".attach"),
       ideas: q(".ideas .il"), ideaNote: q(".ideas .inote"), ideaRe: q(".ideare"), sb: q(".sb"),
@@ -931,10 +1034,37 @@ class TikTok {
       cvlist: q(".cvlist"), cvrg: q(".cvrg"), subon: q(".subon"), sbInfo: q(".sbinfo"), subpos: q(".subpos"), cvmode: q(".cvmode"), subsw: q(".subsw"), subol: q(".subol"), subsh: q(".subsh"), subfont: q(".subfont"), submax: q(".submax"),
       track: tl.querySelector(".tl-track"), inner: tl.querySelector(".tl-inner"), canvas: tl.querySelector("canvas"),
       segs: tl.querySelector(".tl-segs"), ph: tl.querySelector(".tl-ph"), zl: tl.querySelector(".zl"),
-      clipbar: tl.querySelector(".clipbar") };
+      clipbar: tl.querySelector(".clipbar"), lens: root.querySelector(".lens") };
+    // bấm ô độ dài bên trái video: chọn part đó và nhảy tới đầu part
+    this.el.lens.onclick = e => { const b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.i) { this.cur = this.cuts[+b.dataset.i]; this.render(); this.paintLines(); }
+      if (this.v.player) this.v.player.peek(+b.dataset.t); this.drawTimeline(); };
     this.selClip = -1;
-    /* --- 4 thẻ Kiểu hiển thị; bấm hình xem trước cũng mở đúng thẻ --- */
-    box.addEventListener("click", e => { const b = e.target.closest(".ks-tab, .pvhit"); if (b) this.showPane(b.dataset.ks); });
+    /* --- 4 thẻ Kiểu hiển thị; bấm hình xem trước cũng mở đúng thẻ (hình đang thu nhỏ thì mở cửa sổ chỉnh nhỏ) --- */
+    box.addEventListener("click", e => { const b = e.target.closest(".ks-tab, .pvhit"); if (!b) return;
+      if (b.matches(".pvhit") && (this.win || this.el.prev.classList.contains("mini"))) this.openWin(b.dataset.ks);
+      else { this.closeWin(); this.showPane(b.dataset.ks); } });
+    Object.assign(this.el, { side: root.querySelector(".side"), prev: q(".prev"), ksPh: q(".ks-ph") });
+    this.el.side.querySelector(".ksq").onclick = e => { const b = e.target.closest("button"); if (!b) return;
+      if (b.matches(".tagq")) { b.blur(); copyTags(); }
+      else if (b.matches(".pvq")) this.setMini(!this.el.prev.classList.contains("mini"));
+      else if (this.win === b.dataset.ks) this.closeWin(); else this.openWin(b.dataset.ks); };
+    this.el.ksPh.querySelector("button").onclick = () => this.closeWin();
+    const wh = this.el.wh = document.createElement("div"); wh.className = "ks-wh";   // thanh tên của cửa sổ, chuyển theo thẻ đang mở
+    wh.innerHTML = `<b></b><label class="ks-st" data-nodrag title="Bật / tắt cho video này"><span>Tắt</span><input type="checkbox" role="switch" aria-label="Bật tắt"><i></i></label>
+      <button data-nodrag title="Đóng cửa sổ" aria-label="Đóng cửa sổ">${icon("x") || "✕"}</button>`;
+    wh.querySelector("button").onclick = () => this.closeWin();
+    wh.querySelector("input").onchange = () => { const o = this.winSwitch(); if (o) o.click(); };   // công tắc này bấm hộ công tắc trên thẻ
+    // mở lần đầu: đè lên bảng phụ đề, để không che video và khung kéo trên video
+    this.winPos = new Floater(() => this.win && this.pane(this.win), wh, "tt-winpos", "win", () => {
+      const r = root.querySelector(".subs").getBoundingClientRect(); return [r.left + 8, Math.max(72, r.top)]; });
+    const pv = this.el.prev, img = q(".pvimg"), grip = q(".pvgrip");
+    this.miniPos = new Floater(() => pv, img, "tt-minipos", "mini", () => [innerWidth, innerHeight]);
+    q(".pvmini").onclick = () => this.setMini(!pv.classList.contains("mini"));
+    grip.addEventListener("pointerdown", e => { e.preventDefault(); grip.setPointerCapture(e.pointerId); const x0 = e.clientX, w0 = pv.offsetWidth;
+      grip.onpointermove = ev => { this.miniW(w0 + ev.clientX - x0); };
+      grip.onpointerup = grip.onpointercancel = () => { grip.onpointermove = grip.onpointerup = grip.onpointercancel = null; this.miniPos.fit(); this.miniPos.save();
+        try { localStorage.setItem("tt-miniw", pv.offsetWidth); } catch {} }; });
     const fold = (btn, el) => { const f = on => { el.hidden = !on; btn.setAttribute("aria-expanded", on); btn.classList.toggle("on", on); };
       btn.onclick = () => f(el.hidden); return f; };
     this.foldIdeas = fold(q(".ideabtn"), q(".ideas")); fold(q(".linesbtn"), q(".lines-row")); fold(q(".morebtn"), q(".more"));
@@ -956,10 +1086,12 @@ class TikTok {
     try { const d = localStorage.getItem("tt-deflen"); if (d !== null) this.el.deflen.value = d; } catch {}
 
     q(".tog").onclick = () => { box.classList.toggle("collapsed");
-      q(".tog").textContent = box.classList.contains("collapsed") ? "▸ mở" : "▾ thu gọn"; };
-    q(".addq").onclick = () => this.addQuick();
-    this.el.quick.onkeydown = e => { if (e.key === "Enter") this.addQuick(); };
-    this.el.deflen.onchange = () => { try { localStorage.setItem("tt-deflen", this.el.deflen.value); } catch {} };
+      setT(q(".tog"), box.classList.contains("collapsed") ? "▸ mở" : "▾ thu gọn"); };
+    // sửa số giây: dùng ngay. Enter hoặc đưa chuột ra khỏi ô là thoát ô, để bấm phím 1 / 2 / 3 không bị gõ vào đây
+    const dl = this.el.deflen;
+    dl.oninput = () => { try { localStorage.setItem("tt-deflen", dl.value); } catch {} if (!this.cuts.length) this.render(); };
+    dl.onfocus = () => dl.select(); dl.onkeydown = e => { if (e.key === "Enter" || e.key === "Escape") dl.blur(); };
+    dl.closest(".dlen").onmouseleave = () => dl.blur();
     this.el.t1.oninput = () => { this.save(); this.preview(); this.render(); };
     this.el.first.oninput = () => { this.save(); this.preview(); this.render(); this.drawTimeline(); };
     this.el.go.onclick = () => this.exportParts();
@@ -1105,14 +1237,15 @@ class TikTok {
       if (this.job) { this.subDefault(this.job); this._last = this.snap(); }   // mốc quay lại tính từ kiểu chữ thật
       const ENC = { h264_amf: "GPU AMD", h264_nvenc: "GPU NVIDIA", h264_qsv: "GPU Intel", libx264: "CPU" };
       const times = Object.entries(ttInfo.enc_times || {}).map(([k, s]) => `${ENC[k] || k}: ${s}s`).join(" · ");
-      this.el.enc.textContent = ttInfo.error ? "⚠️ " + ttInfo.error
+      setT(this.el.enc, ttInfo.error ? "⚠️ " + ttInfo.error
         : "bộ mã hoá: " + (ENC[ttInfo.encoder] || "CPU") + " (nhanh nhất trên máy này)"
-          + ` · ${ttInfo.parallel} part cùng lúc` + (ttInfo.gpu_note ? " · ⚠️ GPU chưa dùng được" : "");
+          + ` · ${ttInfo.parallel} part cùng lúc` + (ttInfo.gpu_note ? " · ⚠️ GPU chưa dùng được" : ""));
       this.el.enc.title = [times && "Thời gian mã hoá đoạn thử 3 giây — " + times, ttInfo.gpu_note].filter(Boolean).join("\n\n"); });
   }
 
   load(job) {
     this.job = job; this.parts = job.parts || []; this.el.box.hidden = false; this.el.tl.hidden = false;
+    if (this.el.side.hidden) { this.el.side.hidden = false; let m = 0; try { m = +localStorage.getItem("tt-mini"); } catch {} this.setMini(!!m); }
     this._pvAt = null; this._pvUrl = null;
     this.cuts = (job.tt_cuts || []).map(c => { const x = cutOut(c); syncClips(x); return x; });
     this.removed = normRm(job.removed); this.rmA = null;   // các đoạn cắt bỏ hẳn khỏi video gốc
@@ -1129,7 +1262,8 @@ class TikTok {
       this.sub = { ...ttInfo.sub_default, ...(job.sub_style || ttInfo.sub_style) }; }
     else { if (job.tt_style) this.style = { ...this.style, ...job.tt_style }; if (job.sub_style) this.sub = { ...this.sub, ...job.sub_style }; }
     this.subDefault(job);
-    this.zoom = 1; this.renderStyle(); this.render(); this.paintLines(); this.preview(); this.drawTimeline();
+    this.zoom = 1; this.userScrollUntil = 0; this.el.track.scrollLeft = 0;   // mở video khác: timeline về 1x
+    this.renderStyle(); this.render(); this.paintLines(); this.preview(); this.drawTimeline();
     this.ideas = job.title_ideas || []; this.renderIdeas();
     this.cover = { ...COVER0, ...((ttInfo && ttInfo.cover_default) || {}), ...(job.cover || {}), ranges: ((job.cover || {}).ranges || []).map(r => [...r]) };
     this._cvCur = null; this.toggleCoverEdit(false); this.renderCover();
@@ -1196,8 +1330,8 @@ class TikTok {
     const cur = this.el.t1.value.trim();
     this.el.ideas.innerHTML = (this.ideas || []).map(i => `<button class="idea ${i.ja === cur ? "on" : ""}" data-ja="${esc(i.ja)}" title="Dùng tiêu đề này làm title1">
       <span class="ja">${esc(i.ja)}</span><span class="vi">${esc(i.vi || "")}</span></button>`).join("");
-    this.el.ideaNote.textContent = this.ideaBusy ? "⏳ Claude đang nghĩ tiêu đề…" : this.ideaErr ? "⚠️ " + this.ideaErr
-      : (!this.ideas || !this.ideas.length) ? (this.job && this.job.status !== "done" ? "Có gợi ý khi video xử lý xong." : "") : "";
+    setT(this.el.ideaNote, this.ideaBusy ? "⏳ Claude đang nghĩ tiêu đề…" : this.ideaErr ? "⚠️ " + this.ideaErr
+      : (!this.ideas || !this.ideas.length) ? (this.job && this.job.status !== "done" ? "Có gợi ý khi video xử lý xong." : "") : "");
     this.el.ideaRe.disabled = !!this.ideaBusy;
   }
 
@@ -1257,15 +1391,6 @@ class TikTok {
     const b = this.el.tl.querySelector(`.pk[data-k="${k}"]`); if (b) { b.classList.add("hit"); setTimeout(() => b.classList.remove("hit"), 250); }
   }
 
-  addQuick() {
-    const { cuts, bad } = parseQuick(this.el.quick.value);
-    cuts.forEach(c => this.cuts.push(c));
-    if (cuts.length) this.cur = cuts[cuts.length - 1];
-    this.el.quick.value = bad.join(", ");
-    this.changed();
-    if (bad.length) this.say("Không hiểu: " + bad.join(", ") + "  (viết kiểu 4:08 +50 hoặc 4:08-4:58)");
-  }
-
   // thông báo giữ nguyên tới lần sửa tiếp theo (không bị lần cập nhật 2 giây xoá mất)
   say(msg) { this.msg = msg; this.renderInfo(); }
 
@@ -1308,7 +1433,31 @@ class TikTok {
   subQs() { return Object.entries(this.sub).map(([k, v]) => "s_" + k + "=" + encodeURIComponent(v)).join("&"); }
 
   /* ----- thẻ Kiểu hiển thị ----- */
+  pane(k) { return this.el.box.querySelector(`.ks-pane[data-ks="${k}"]`); }
+  winSwitch() { return this.win === "sub" ? this.el.subon : this.win === "hide" ? this.el.cvon : null; }
+  // cửa sổ chỉnh nhỏ: khung của thẻ k nổi lên trên trang, dùng chung mọi nút với thẻ phía dưới
+  openWin(k) {
+    this.closeWin(); this.showPane(k); this.win = k;
+    const p = this.pane(k), wh = this.el.wh;
+    wh.querySelector("b").textContent = KS_TABS.find(x => x[0] === k)[1]; wh.querySelector(".ks-st").hidden = !this.winSwitch();
+    p.prepend(wh); p.classList.add("win"); this.el.ksPh.hidden = false; this.renderTabs(); this.winPos.show();
+  }
+  closeWin() {
+    if (!this.win) return;
+    const p = this.pane(this.win); this.win = null;
+    p.classList.remove("win"); p.style.left = p.style.top = ""; this.el.wh.remove(); this.el.ksPh.hidden = true; this.renderTabs();
+  }
+  // ảnh xem trước: thu nhỏ thành ô nổi / đưa về chỗ cũ (nhớ cho lần mở sau)
+  miniW(w) { const pv = this.el.prev; pv.style.width = Math.max(130, Math.min(w, 460, (innerHeight - 10) * 9 / 16)) + "px"; this.miniPos.fit(); }
+  setMini(on) {
+    const pv = this.el.prev, b = pv.querySelector(".pvmini"); let w = 0; try { w = +localStorage.getItem("tt-miniw"); localStorage.setItem("tt-mini", on ? 1 : 0); } catch {}
+    pv.classList.toggle("mini", on); b.innerHTML = icon(on ? "x" : "pip") || (on ? "✕" : "▣");
+    b.title = on ? "Đưa ảnh về chỗ cũ" : "Thu nhỏ: ảnh nổi trên trang, kéo đi đâu cũng được";
+    this.el.side.querySelector(".pvq").classList.toggle("on", on);
+    if (on) { this.miniW(w || 210); this.miniPos.show(); } else pv.style.width = pv.style.left = pv.style.top = "";
+  }
   showPane(p) {
+    if (this.win && this.win !== p) this.closeWin();
     const all = [...this.el.box.querySelectorAll(".ks-pane")]; if (!all.some(x => x.dataset.ks === p)) p = "text";
     all.forEach(x => { x.hidden = x.dataset.ks !== p; });
     this.el.box.querySelectorAll(".ks-tab").forEach(b => b.setAttribute("aria-selected", b.dataset.ks === p));
@@ -1321,6 +1470,9 @@ class TikTok {
     const f = ((ttInfo && ttInfo.fonts || []).find(x => x.key === s.font) || {}).name || "";
     q(".ks-stext").textContent = [f.replace(/\s*[(/].*$/, "").replace(/ JP$/, ""), on ? "có khung màu" : "chỉ chữ", `${s.t1_size ?? ""} / ${s.t2_size ?? ""}`].filter(Boolean).join(" · ");
     q(".ks-svideo").textContent = `phóng ${this.vzoom()}% · nền ${s.bg === "blur" ? "mờ" : "đen"}${this.el.frOff && !this.el.frOff.hidden ? " · đã cắt mép" : ""}`;
+    const ws = this.winSwitch(); if (ws) this.el.wh.querySelector("input").checked = ws.checked;
+    this.el.side.querySelectorAll("[data-ks]").forEach(b => { const k = b.dataset.ks; b.classList.toggle("on", this.win === k);
+      b.classList.toggle("live", k === "sub" ? this.el.subon.checked : k === "hide" && this.el.cvon.checked); });
     this.el.box.querySelectorAll(".ks-st").forEach(l => { l.querySelector("span").textContent = l.querySelector("input").checked ? "Bật" : "Tắt"; });
     q(".boxrow").hidden = !on;
     q(".subgap").hidden = !["over", "below"].includes(this.sub.pos); q(".subfree").hidden = this.sub.pos !== "free";
@@ -1367,12 +1519,12 @@ class TikTok {
   renderFrame() { const f = this.frame, b = this.el.frEdit; if (!b) return;
     const act = !!+f.on && (f.x > 0.001 || f.y > 0.001 || f.w < 0.999 || f.h < 0.999);
     b.classList.toggle("on", this.frameEdit);
-    b.textContent = this.frameEdit ? "✓ Xong cắt khung" : act ? "✂ Sửa khung cắt" : "✂ Kéo khung bỏ logo, viền";
+    setT(b, this.frameEdit ? "✓ Xong cắt khung" : act ? "✂ Sửa khung cắt" : "✂ Kéo khung bỏ logo, viền");
     this.el.frOff.hidden = !act;
     this.el.frInfo.textContent = act ? `Giữ ${Math.round(f.w * 100)}% ngang × ${Math.round(f.h * 100)}% dọc` : "";
     this.renderTabs(); }
   toggleCoverEdit(on) { this.coverEdit = on; this.el.cvedit.classList.toggle("on", on);
-    this.el.cvedit.textContent = on ? "✓ Xong chỉnh khung" : "✋ Kéo khung trên video"; this.v.placeCover(); }
+    setT(this.el.cvedit, on ? "✓ Xong chỉnh khung" : "✋ Kéo khung trên video"); this.v.placeCover(); }
   // các khoảng [đầu, cuối] (giây video gốc) hộp che hiện — giống cover_times phía tool
   coverTimes() { const c = this.cover;
     if (c.mode === "always") return [[0, 1e9]];
@@ -1389,8 +1541,8 @@ class TikTok {
     this.el.cb.querySelectorAll("[data-ck]").forEach(b => b.classList.toggle("on", b.dataset.ck === c.kind));
     this.el.cvmode.value = c.mode; this.el.box.querySelector(".cvinfo").hidden = !!c.on;
     this.el.cvrg.hidden = c.mode !== "ranges";
-    this.el.cvlist.innerHTML = c.ranges.length ? c.ranges.map((r, i) => `<span class="cvr"><a class="ic" data-cvgo="${i}" title="Phát từ đầu đoạn" style="cursor:pointer">${fmtC(r[0])}–${fmtC(r[1])}</a>
-      <button class="ic" data-cvdel="${i}" title="Bỏ đoạn này">✕</button></span>`).join("") : `<span class="info">chưa có đoạn nào</span>`;
+    this.el.cvlist.innerHTML = ico(c.ranges.length ? c.ranges.map((r, i) => `<span class="cvr"><a class="ic" data-cvgo="${i}" title="Phát từ đầu đoạn" style="cursor:pointer">${fmtC(r[0])}–${fmtC(r[1])}</a>
+      <button class="ic" data-cvdel="${i}" title="Bỏ đoạn này">✕</button></span>`).join("") : `<span class="info">chưa có đoạn nào</span>`);
     this.renderTabs();
   }
   // câu phụ đề sẽ chia dòng thế nào (hỏi tool để giống hệt lúc nung) — có nhớ kết quả
@@ -1425,11 +1577,11 @@ class TikTok {
     this.el.subon.checked = !!+this.sub.on; this.el.sb.classList.toggle("off", !+this.sub.on);
     const j = this.job, noLines = j && j.status === "done" && !(this.v.lines || []).length;
     const on = !!+this.sub.on;
-    this.el.sbInfo.innerHTML = j && j.no_subs
+    this.el.sbInfo.innerHTML = ico(j && j.no_subs
       ? (on ? "⚠️ Video này chọn <b>không tạo phụ đề</b> nên không có gì để nung. Bấm 💬 Tạo phụ đề ở danh sách video nếu cần."
         : "Video này <b>đã có phụ đề sẵn</b> nên không nung thêm. Vẫn muốn nung thì gạt công tắc trên thẻ.")
-      : !on ? "Đang tắt cho video này. Gạt công tắc trên thẻ để bật, các lựa chọn sẽ hiện ở đây."
-      : noLines ? "⚠️ Video chưa có phụ đề để nung." : "";
+      : !on ? "Đang tắt cho video này. Gạt công tắc ở trên để bật, các lựa chọn sẽ hiện ở đây."
+      : noLines ? "⚠️ Video chưa có phụ đề để nung." : "");
     this.el.sbInfo.hidden = !this.el.sbInfo.innerHTML;
     this.el.subol.value = (this.sub.outline || "#000000").toLowerCase(); this.el.subsh.checked = !!+this.sub.shadow;
     this.el.subfont.value = this.sub.font; this.el.submax.value = this.sub.max_lines;
@@ -1457,16 +1609,16 @@ class TikTok {
       if (url !== this._pvUrl) {
         this._pvUrl = url;
         const box = this.el.img.closest(".prev"), cap = box.querySelector(".pvcap");
-        box.classList.add("loading"); cap.textContent = `⏳ đang lấy khung hình ${fmtC(t)}…`;
+        box.classList.add("loading"); setT(cap, `⏳ đang lấy khung hình ${fmtC(t)}…`);
         const done = ok => { if (this._pvUrl !== url) return; box.classList.remove("loading");
-          cap.textContent = ok ? `Xem trước パート${n} · khung hình ${fmtC(t)}` : "⚠️ Không lấy được khung hình"; };
+          setT(cap, ok ? `Xem trước パート${n} · khung hình ${fmtC(t)}` : "⚠️ Không lấy được khung hình"); };
         this.el.img.onload = () => done(true); this.el.img.onerror = () => done(false);
         this.el.img.src = url;
       }
       const r = await fetch(`/api/tiktok/lines?${qs}`).then(r => r.json()).catch(() => null);
       if (!r) return;
       this._lines = r.lines; this._t1px = r.size; this.placeHits();
-      this.el.box.querySelector(".linesbtn").textContent = r.lines.length ? `⏎ Chia ${r.lines.length} dòng` : "⏎ Chia dòng";
+      setT(this.el.box.querySelector(".linesbtn"), r.lines.length ? `⏎ Chia ${r.lines.length} dòng` : "⏎ Chia dòng");
       this.el.lines.innerHTML = r.lines.length ? r.lines.map(l => `<span class="ln">${esc(l)}</span>`).join("") +
         (r.size < s.t1_size ? `<span class="info">(chữ tự thu nhỏ còn ${r.size}px cho vừa 3 dòng)</span>` : "")
         : `<span class="info">—</span>`;
@@ -1482,7 +1634,8 @@ class TikTok {
     (!p.cover || sameObj(p.cover, this.coverNorm())) &&
     sameObj(frameNorm(p.frame), frameNorm(this.frame)) && sameObj(p.clips || null, effClipsOut(c, this.removed)); }   // part xuất bằng bản cũ (chưa lưu kiểu chữ) -> không báo đã đổi
 
-  statusHtml(c) {
+  statusHtml(c) { return ico(this._status(c)); }
+  _status(c) {
     const p = this.partFor(c);
     if (!p) return `<span class="info" style="color:var(--muted)">chưa xuất</span>`;
     if (p.status === "rendering" || p.status === "queued") return `${p.status === "queued" ? "⏳ chờ xuất…" : "Đang xuất " + Math.round(p.progress) + "%"}
@@ -1497,17 +1650,17 @@ class TikTok {
   render() {
     if (!this.cuts.length) {
       this.el.body.innerHTML = `<tr><td colspan="6" class="empty">Chưa có đoạn nào. Phát video rồi bấm phím <b>1</b>, <b>2</b>, <b>3</b> ở chỗ muốn bắt đầu từng part
-        (tự đặt cuối sau ${esc(this.el.deflen.value)} giây, kéo khối màu trên timeline để chỉnh) — hoặc bấm ⟦ ⟧ ở câu phụ đề, hoặc gõ vào ô Nhập nhanh.</td></tr>`;
+        (tự đặt cuối sau ${esc(this.el.deflen.value)} giây, kéo khối màu trên timeline để chỉnh) — hoặc bấm ⟦ ⟧ ở câu phụ đề.</td></tr>`;
     } else {
-      this.el.body.innerHTML = this.cuts.map((c, i) => `<tr data-i="${i}" class="${c === this.cur ? "cur" : ""}" style="--c:${this.color(c)}">
+      this.el.body.innerHTML = ico(this.cuts.map((c, i) => `<tr data-i="${i}" class="${c === this.cur ? "cur" : ""}" style="--c:${this.color(c)}">
         <td class="pn" title="Bấm để chọn part này và phát từ đầu đoạn"><span class="pill">パート${this.num(c)}</span></td>
         <td><input type="text" data-i="${i}" data-k="start" value="${fmtC(c.start)}"></td>
         <td><input type="text" data-i="${i}" data-k="end" value="${fmtC(c.end)}" placeholder="Shift+${i + 1}"></td>
         <td class="len"></td>
-        <td class="st" data-st="${i}">${this.statusHtml(c)}</td>
+        <td class="st" data-st="${i}">${this._status(c)}</td>
         <td style="white-space:nowrap"><button class="ic" data-a="end" title="Nghe 3 giây cuối của đoạn">⏭</button>
           <button class="ic" data-a="redo" title="Xuất lại riêng part này">↻</button>
-          <button class="ic" data-a="del" title="Bỏ đoạn này (không xoá file đã xuất)">✕</button></td></tr>`).join("");
+          <button class="ic" data-a="del" title="Bỏ đoạn này (không xoá file đã xuất)">✕</button></td></tr>`).join(""));
     }
     this.renderInfo();
   }
@@ -1531,28 +1684,28 @@ class TikTok {
       else if (c.end <= c.start) warns.push(`パート${n}: điểm cuối phải sau điểm đầu.`);
       if (dlen && c.end > dlen + 0.5) warns.push(`パート${n}: vượt quá độ dài video (${fmt(dlen)}) — sẽ cắt tới hết video.`);
       const nx = this.cuts[i + 1]; if (nx && c.end != null && c.end > nx.start + 0.05) warns.push(`パート${n} và パート${n + 1} chồng lên nhau ${dur(c.end - nx.start)}.`); });
-    this.el.warns.textContent = [this.msg, ...warns].filter(Boolean).join("\n");
+    setT(this.el.warns, [this.msg, ...warns].filter(Boolean).join("\n"));
     const ready = this.cuts.filter(c => c.end != null && c.end > c.start);
     const busy = c => { const p = this.partFor(c); return p && ["queued", "rendering"].includes(p.status); };
     const todo = ready.filter(c => !this.upToDate(c, this.partFor(c)) && !busy(c));
     this.el.go.disabled = !todo.length || !this.hasFile();
     this.el.go.textContent = todo.length ? `Xuất ${todo.length} part` : "Xuất part";
     // lượt đang cắt đã có part -> cho cắt tiếp 3 part kế (không cần xuất trước)
-    this.el.next.hidden = this.cuts.length <= this.bank; this.el.next.textContent = this.nextLabel();
+    this.el.next.hidden = this.cuts.length <= this.bank; setT(this.el.next, this.nextLabel());
     const a = this.bankFirst(), lbl = this.el.tl.querySelector(".tl-lbl");
     if (lbl) lbl.textContent = `パート${a}–${a + 2}:`;
     this.el.tl.querySelectorAll(".pk").forEach(b => { const k = +b.dataset.k;
       b.title = `Phím ${k}: đặt ĐẦU パート${a + k - 1} tại vị trí đang xem · Shift+${k}: đặt CUỐI · Z: cắt tiếp 3 part sau`; });
     const j = this.job;
-    this.el.note.textContent = !j ? "" : !this.hasFile()
+    setT(this.el.note, !j ? "" : !this.hasFile()
       ? (j.dl_status === "downloading" ? `Chờ tải video xong (${Math.round(j.dl_progress || 0)}%) mới xuất được.`
         : j.dl_status === "error" ? "Tải video lỗi — bấm 📎 Gắn file video nếu bạn đã tải bằng cách khác." : "Cần có file video trên máy mới xuất được.")
-      : (ready.length ? `Tổng ${dur(ready.reduce((a, c) => a + clen(c, rm) / SPEED, 0))} sau 1.1x` : "");
+      : (ready.length ? `Tổng ${dur(ready.reduce((a, c) => a + clen(c, rm) / SPEED, 0))} sau 1.1x` : ""));
     this.el.attach.hidden = !j || j.kind !== "youtube" || this.hasFile();
     if (ttInfo) this.el.fpath.textContent = ttInfo.today;
     const h = this.history();
-    this.el.hist.innerHTML = h.length ? "Đã xuất trước đó: " + h.map(p => `<span class="hp">パート${p.n} <small>${esc(p.day || "")} · ${fmtC(p.start)}–${fmtC(p.end)}</small>
-      <a class="ic" href="/api/parts-media/${j.id}/${p.pid}?t=${p.finished || p.created}" target="_blank" title="Xem">▶</a><button class="ic" data-a="reveal" data-pid="${p.pid}" title="Mở thư mục">📂</button></span>`).join("") : "";
+    this.el.hist.innerHTML = ico(h.length ? "Đã xuất trước đó: " + h.map(p => `<span class="hp">パート${p.n} <small>${esc(p.day || "")} · ${fmtC(p.start)}–${fmtC(p.end)}</small>
+      <a class="ic" href="/api/parts-media/${j.id}/${p.pid}?t=${p.finished || p.created}" target="_blank" title="Xem">▶</a><button class="ic" data-a="reveal" data-pid="${p.pid}" title="Mở thư mục">📂</button></span>`).join("") : "");
   }
 
   // Z / ➕ Cắt tiếp: phím 1/2/3 chuyển sang 3 part kế, các part trước VẪN GIỮ (cắt 9 part rồi xuất 1 lần được).
@@ -1584,10 +1737,28 @@ class TikTok {
     const a = allDone ? Math.max(this.first() + this.cuts.length, ...this.parts.map(p => p.n + 1)) : this.first() + this.cuts.length;
     return `➕ Cắt tiếp パート${a}–${a + 2}`; }
 
+  // độ dài thật của part khi xuất ra: đã trừ các khúc cắt bỏ, đã tính tốc độ 1.1x. Part chưa có điểm cuối: "…"
+  realLen(c) { return c.end != null && c.end > c.start ? dur(clen(c, this.removed) / SPEED) : "…"; }
+  doneLen(p) { return dur(clen(p) / SPEED); }   // part đã xuất lượt trước (các đoạn lưu trong part đã trừ sẵn khúc cắt bỏ)
+  // cột bên trái video: "1. 56s", "2. 1p45s"… cho mọi part của video này
+  renderLens() {
+    const all = [...this.history().map(p => ({ n: p.n, t: p.start, s: this.doneLen(p) })),
+      ...this.cuts.map((c, i) => ({ n: this.num(c), t: c.start, s: this.realLen(c), c, i }))].sort((a, b) => a.n - b.n);
+    const html = all.map(x => `<button ${x.c ? `data-i="${x.i}" class="${x.c === this.cur ? "cur" : ""}" style="--c:${this.color(x.c)}"` : `class="old"`} data-t="${x.t}"
+      title="パート${x.n}${x.c ? "" : " (đã xuất trước đó)"}: độ dài thật khi xuất, đã trừ đoạn cắt bỏ, tốc độ 1.1x · bấm để tới đầu part">${x.n}. ${x.s}</button>`).join("");
+    this.el.lens.hidden = !all.length;
+    if (html !== this._lensHtml) this.el.lens.innerHTML = this._lensHtml = html;
+  }
+  // chữ trên khối timeline: khối rộng thì đủ tên, hẹp dần thì chỉ còn thời gian, quá hẹp thì để trống (phóng to timeline sẽ thấy)
+  segText(n, s, w) {
+    const px = t => [...t].reduce((a, ch) => a + (ch > "\u3000" ? 11 : 6.6), 4);
+    return [`パート${n} · ${s}`, `${n}. ${s}`, s].find(t => px(t) <= w) || "";
+  }
+
   /* ----- cắt ghép trong 1 part (như CapCut) ----- */
-  // thanh đoạn dưới timeline: các đoạn của part đang chọn theo thứ tự PHÁT
+  // thanh đoạn dưới timeline: chỉ hiện khi part đang chọn đã tách thành nhiều đoạn (Ctrl + B), các đoạn theo thứ tự PHÁT
   renderClips() {
-    const bar = this.el.clipbar, c = this.cur && this.cuts.includes(this.cur) && this.cur.end != null ? this.cur : null;
+    const bar = this.el.clipbar, c = this.cur && this.cuts.includes(this.cur) && this.cur.end != null && this.cur.clips ? this.cur : null;
     bar.hidden = !c; if (!c) return;
     if (c !== this._clipCur) { this._clipCur = c; if (!this._keepSel) this.selClip = -1; }   // chọn part khác -> bỏ chọn đoạn
     this._keepSel = false;
@@ -1595,14 +1766,14 @@ class TikTok {
     if (k >= n) this.selClip = n - 1;
     const hk = id => hotkeys[id] ? ` (${keyName(hotkeys[id])})` : "";
     bar.style.setProperty("--c", this.color(c));
-    bar.innerHTML = `<span class="lbl">パート${this.num(c)} · ${n} đoạn${n > 1 ? " · kéo thả để đổi thứ tự" : ""}:</span>` +
+    bar.innerHTML = ico(`<span class="lbl">パート${this.num(c)} · ${n} đoạn${n > 1 ? " · kéo thả để đổi thứ tự" : ""}:</span>` +
       cl.map(([a, b], i) => `<span class="clip ${i === this.selClip ? "sel" : ""}" data-k="${i}" draggable="true"
         title="Đoạn ${i + 1}: ${fmtC(a)} → ${fmtC(b)} — bấm để chọn, kéo để đổi chỗ">${i + 1}. ${fmtC(a)}–${fmtC(b)}</span>`).join("") +
       `<button class="cbt" data-ca="split" title="Tách đoạn tại chỗ đang xem${hk("split")}">✂ Tách tại đây${hk("split")}</button>
        <button class="cbt" data-ca="del" ${n > 1 && this.selClip >= 0 ? "" : "disabled"} title="Bỏ đoạn đang chọn khỏi part (phụ đề đoạn đó mất theo)${hk("delclip")}">🗑 Bỏ đoạn${hk("delclip")}</button>
        <button class="cbt" data-ca="left" ${this.selClip > 0 ? "" : "disabled"} title="Cho đoạn đang chọn phát sớm hơn">◀</button>
        <button class="cbt" data-ca="right" ${this.selClip >= 0 && this.selClip < n - 1 ? "" : "disabled"} title="Cho đoạn đang chọn phát muộn hơn">▶</button>
-       <button class="cbt" data-ca="merge" ${c.clips ? "" : "disabled"} title="Bỏ hết cắt ghép: part lại liền 1 đoạn từ đầu tới cuối">↺ Gộp lại</button>`;
+       <button class="cbt" data-ca="merge" ${c.clips ? "" : "disabled"} title="Bỏ hết cắt ghép: part lại liền 1 đoạn từ đầu tới cuối">↺ Gộp lại</button>`);
   }
   clipAction(a) {
     if (a === "split") return this.splitAt(this.v.player ? this.v.player.getTime() : 0);
@@ -1687,17 +1858,17 @@ class TikTok {
     const tr = this.el.track, old = this.pps();
     const tAnchor = anchorX != null ? (tr.scrollLeft + anchorX) / old : (this.v.player ? this.v.player.getTime() : 0);
     this.zoom = Math.min(64, Math.max(1, z));
-    this.el.zl.textContent = (this.zoom < 10 ? this.zoom.toFixed(this.zoom % 1 ? 1 : 0) : Math.round(this.zoom)) + "×";
     this.drawTimeline();
     tr.scrollLeft = tAnchor * this.pps() - (anchorX != null ? anchorX : tr.clientWidth / 2);
   }
 
   drawTimeline() {
     if (!this.job || this.el.tl.hidden) return;
-    const pps = this.pps();
+    const pps = this.pps(); this._drawnDur = this.duration();
+    this.el.zl.textContent = (this.zoom < 10 ? this.zoom.toFixed(this.zoom % 1 ? 1 : 0) : Math.round(this.zoom)) + "×";
     this.el.inner.style.width = (this.el.track.clientWidth * this.zoom) + "px";
     const hist = this.history().map(p => `<div class="seg old" style="left:${p.start * pps}px;width:${Math.max(2, (p.end - p.start) * pps)}px"
-      title="パート${p.n} đã xuất ${esc(p.day || "")}"><span>パート${p.n} ✓</span></div>`).join("");
+      title="パート${p.n} đã xuất ${esc(p.day || "")}"><span>${this.segText(p.n, this.doneLen(p), (p.end - p.start) * pps)}</span></div>`).join("");
     const cvs = this.cover.on && this.cover.mode === "ranges" ? this.cover.ranges.map((r, i) => `<div class="cvseg" data-r="${i}"
       style="left:${r[0] * pps}px;width:${Math.max(6, (r[1] - r[0]) * pps)}px" title="Che sub gốc ${fmtC(r[0])} → ${fmtC(r[1])}"><i class="h l" data-h="start"></i><i class="h r" data-h="end"></i></div>`).join("") : "";
     // đoạn đã cắt bỏ khỏi video: khối gạch đỏ phủ cả chiều cao, kéo 2 mép để chỉnh, × để lấy lại
@@ -1713,12 +1884,12 @@ class TikTok {
         style="left:${(a - c.start) * pps + 2}px">${k + 1}</em>`).join("") : "";
       return `<div class="seg ${c === this.cur ? "cur" : ""}" data-i="${i}" style="left:${c.start * pps}px;width:${Math.max(6, (end - c.start) * pps)}px;--c:${this.color(c)}"
         title="パート${this.num(c)}: ${fmtC(c.start)} → ${fmtC(c.end)} · kéo giữa để dời, kéo 2 mép để chỉnh">
-        ${gaps}${ords}<i class="h l" data-h="start"></i><span>パート${this.num(c)} · ${c.end != null ? dur(clen(c, this.removed) / SPEED) : "?"}</span><i class="h r" data-h="end"></i></div>`; }).join("") + rms;
+        ${gaps}${ords}<i class="h l" data-h="start"></i><span>${this.segText(this.num(c), this.realLen(c), (end - c.start) * pps)}</span><i class="h r" data-h="end"></i></div>`; }).join("") + rms;
     const cb = this.el.tl.querySelector(".rmbtn");
     if (cb) { cb.classList.toggle("on", this.rmA != null);
-      cb.textContent = this.rmA != null ? `✂ Kết thúc cắt bỏ tại đây` : "✂ Cắt bỏ đoạn";
+      setT(cb, this.rmA != null ? "✂ Kết thúc cắt bỏ tại đây" : "✂ Cắt bỏ đoạn");
       this.el.tl.querySelector(".rmcancel").hidden = this.rmA == null; }
-    this.renderClips();
+    this.renderClips(); this.renderLens();
     this.drawCanvas(); this.tick();
   }
 
@@ -1732,18 +1903,20 @@ class TikTok {
     const t0 = x0 / pps, t1 = (x0 + w) / pps;
     const steps = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
     const step = steps.find(s => s * pps >= 70) || 600;
-    g.fillStyle = "#8b93a7"; g.font = "11px Consolas, monospace"; g.strokeStyle = "#2a2f3a";
+    g.fillStyle = "#e6e6e6"; g.font = "11px Consolas, monospace"; g.strokeStyle = "#373737";
     for (let t = Math.floor(t0 / step) * step; t <= t1; t += step) {
       const x = t * pps - x0; g.beginPath(); g.moveTo(x + .5, 0); g.lineTo(x + .5, 8); g.stroke();
       g.fillText(fmt(t), x + 3, 10);
     }
-    g.fillStyle = "rgba(139,147,167,.35)";
+    g.fillStyle = "rgba(166,166,166,.35)";
     for (const l of this.v.lines) { if (l.end < t0 || l.start > t1) continue;
       g.fillRect(l.start * pps - x0, 48, Math.max(1, (l.end - l.start) * pps - 1), 6); }
   }
 
   tick() {
     if (!this.job || !this.v.player || this.el.tl.hidden) return;
+    // video mới: lúc mở chưa biết độ dài -> biết rồi thì vẽ lại cho vừa khung
+    if (!this.drag && Math.abs(this.duration() - this._drawnDur) > 0.5) { this.drawTimeline(); return; }
     const t = this.v.player.getTime(), x = t * this.pps();
     this.el.ph.style.left = x + "px";
     const tr = this.el.track;
@@ -1825,7 +1998,7 @@ class TikTok {
     Object.assign(this.job, { dl_status: job.dl_status, dl_progress: job.dl_progress, duration: job.duration, kind: job.kind });
     const px = this.el.tl.querySelector(".pxs");   // trạng thái bản xem nhẹ để kéo timeline mượt
     if (px) { px.className = "pxs" + (job.proxy_ok ? " ok" : "");
-      px.textContent = job.proxy_ok ? "⚡ kéo mượt" : job.proxy_busy ? "⏳ đang tạo bản xem nhẹ để kéo mượt…" : "";
+      setT(px, job.proxy_ok ? "⚡ kéo mượt" : job.proxy_busy ? "⏳ đang tạo bản xem nhẹ để kéo mượt…" : "");
       px.title = job.proxy_ok ? "Khung xem đang phát bản xem nhẹ 540p (tua nhanh). Xuất part + ảnh xem trước vẫn dùng video gốc chất lượng cao." : ""; }
     // tiêu đề YouTube có sau khi mở video (lúc đầu chỉ có link) -> điền vào ô title1 nếu còn trống
     if (job.title !== this.job.title) { this.job.title = job.title;
@@ -1909,10 +2082,10 @@ function keyName(c) {
 }
 function renderKeyHints() {
   const k = id => `<kbd>${esc(keyName(hotkeys[id]) || "—")}</kbd>`;
-  document.querySelectorAll(".tl-hint").forEach(h => { h.innerHTML =
+  document.querySelectorAll(".tl-hint").forEach(h => { h.innerHTML = ico(
     `${k("p1s")}${k("p2s")}${k("p3s")} đặt đầu part · ${k("p1e")} đặt cuối · ${k("export")} xuất · ${k("next")} cắt tiếp · ${k("undo")} quay lại · kéo khối màu để dời, kéo mép để chỉnh · ` +
     `${k("back1")}${k("fwd1")} tua 1s · ${k("play")} phát/dừng · ${k("cvOn")} hộp che · ${k("cvEdit")} chỉnh khung che · ` +
-    `<a href="#" class="folder-link hkopen" style="font-size:11px">⌨ đổi phím tắt</a> · vạch xám dưới cùng = chỗ có lời thoại`; });
+    `<a href="#" class="folder-link hkopen" style="font-size:11px">⌨ đổi phím tắt</a> · vạch xám dưới cùng = chỗ có lời thoại`); });
 }
 document.addEventListener("click", e => { if (e.target.closest(".hkopen")) { e.preventDefault(); openHotkeys(); } });
 // phím mặc định của thao tác MỚI thêm mà anh đã gán cho thao tác khác -> thao tác mới để "chưa gán", không giành phím
@@ -1923,7 +2096,7 @@ fetch("/api/hotkeys").then(r => r.json()).then(k => { hotkeys = mergeHk(k); rend
 
 let kbT = null;
 function kbToast(combo, text) {
-  const el = $("kbtoast"); el.innerHTML = `<kbd>${esc(keyName(combo))}</kbd>${esc(text)}`; el.style.opacity = 1;
+  const el = $("kbtoast"); el.innerHTML = `<kbd>${esc(keyName(combo))}</kbd>${ico(esc(text))}`; el.style.opacity = 1;
   clearTimeout(kbT); kbT = setTimeout(() => { el.style.opacity = 0; }, 1300);
 }
 
@@ -2000,7 +2173,7 @@ function renderHkList() {
       <button class="key ${wait ? "wait" : c ? "" : "none"} ${c && used[c] > 1 ? "dup" : ""}" data-hk="${id}">${wait ? "bấm phím…" : c ? esc(keyName(c)) : "chưa gán"}</button>
       <button class="rs" data-hkdef="${id}" title="Về phím mặc định: ${esc(keyName(def))}">↺</button>`;
   }
-  $("hkList").innerHTML = html;
+  $("hkList").innerHTML = ico(html);
 }
 $("hkBtn").onclick = openHotkeys;
 $("hkList").onclick = e => {
@@ -2042,10 +2215,16 @@ class Viewer {
     this.openId = null; this.openStatus = null; this.userScrollUntil = 0;
     const root = document.createElement("section");
     root.className = "viewer v" + slot;
-    root.innerHTML = `
+    root.innerHTML = ico(`
       <div class="viewer-head"><b>🎬 Khung xem</b>
         <span class="vt">—</span></div>
       <div class="work">
+        <div class="side" hidden><div class="ksq">${KS_TABS.map(([k, name, ic]) => `<button data-ks="${k}" title="${name}: mở cửa sổ chỉnh nhỏ, khỏi kéo xuống">${ic ? icon(ic) : `<span class="T">T</span>`}</button>`).join("")}
+            <button class="pvq" title="Ảnh xem trước: thu nhỏ, kéo đi đâu cũng được">${icon("pip")}</button>
+            <button class="tagq" title="Chép sẵn hashtag tiếng Nhật để dán vào TikTok" aria-label="Chép hashtag tiếng Nhật">#</button></div>
+          <div class="sidec"><label class="dlen" title="Bấm phím 1 / 2 / 3 (hoặc ⟦ ở câu phụ đề): part tự dài ngần này giây của video gốc. Sửa số là dùng luôn, nhớ cho lần sau">
+              <span>Tự cắt</span><span><input type="number" class="deflen" min="0" value="40" aria-label="Số giây tự cắt cho mỗi part"> giây</span></label>
+            <div class="lens" hidden></div></div></div>
         <div class="player">
           <div class="screen nocrop"><div class="placeholder">Dán link YouTube ở trên, hoặc bấm vào video trong danh sách</div>
             <div class="cropg l"></div><div class="cropg r"></div><div class="cvbox"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i></div><div class="frbox"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i></div><div class="subprev"></div></div>
@@ -2063,7 +2242,7 @@ class Viewer {
           <div class="cols"><span>Thời gian</span><span>Tiếng Nhật<button class="redo" title="Lấy lại phụ đề, chia câu và dịch lại từ đầu" hidden>↻ Làm lại</button></span><span>Tiếng Việt</span><span title="⟦ bắt đầu part ở câu này · ⟧ kết thúc ở câu này">Cắt</span></div>
           <div class="list"></div>
         </div>
-      </div>`;
+      </div>`);
     $("viewers").appendChild(root);
     const q = s => root.querySelector(s);
     this.el = { screen: q(".screen"), title: q(".vt"), jp: q(".overlay .jp"), vi: q(".overlay .vi"), redo: q(".redo"),
@@ -2311,7 +2490,7 @@ class Viewer {
       `<span class="mk"><button data-mk="s" title="Bắt đầu part ở câu này">⟦</button><button data-mk="e" title="Kết thúc part ở câu này">⟧</button></span></div>`
     ).join("") : `<div class="empty">${job.no_subs
         ? `Video này chọn <b>không tạo phụ đề</b> (đã có phụ đề sẵn) — vẫn cắt part bình thường.<br><br>
-           <button class="tbtn" onclick="setSubs('${job.id}', true)">💬 Tạo phụ đề Nhật + Việt cho video này</button>`
+           <button class="tbtn" onclick="setSubs('${job.id}', true)">${icon("sub")} Tạo phụ đề Nhật + Việt cho video này</button>`
         : job.status === "error" ? esc(job.message) : "Phụ đề sẽ hiện ở đây khi có kết quả."}</div>`;
     if (!same) this.tt.load(job); else { this.tt.syncSubs(job); this.tt.paintLines(); this.tt.renderStyle(); }
     // trình phát đã tua sẵn tới chỗ cắt dở (trước khi bảng cắt part nạp xong) -> ảnh xem trước lấy đúng chỗ đó
@@ -2404,7 +2583,7 @@ document.querySelectorAll(".mksubs").forEach(c => c.onchange = () => {
 $("dubVoice").onchange = saveDub; $("dubBg").onchange = saveDub; $("dubAuto").onchange = saveDub;
 $("openFolder").onclick = () => fetch("/api/open-folder", { method: "POST" });
 $("queueHead").onclick = () => { $("queue").classList.toggle("collapsed");
-  $("queueToggle").textContent = $("queue").classList.contains("collapsed") ? "▸ mở rộng" : "▾ thu gọn"; };
+  setT($("queueToggle"), $("queue").classList.contains("collapsed") ? "▸ mở rộng" : "▾ thu gọn"); };
 
 /* ---------- Danh sách video + thông báo ---------- */
 const ICON = { queued: "⏳", fetching: "🔎", transcribing: "🎧", translating: "✍️", done: "✅", error: "⚠️", stopped: "⏹",
@@ -2459,19 +2638,26 @@ async function pollOnce() {
   }
 }
 
-let queueHtml = "";
+// vẽ danh sách: các dòng vẫn theo thứ tự cũ thì chỉ thay dòng có đổi (ảnh bìa không nháy, chỗ đang cuộn giữ nguyên)
+let queueRows = [], queueIds = "";
+function paintRows(list, rows) {
+  const box = $("queueList"), ids = list.map(j => j.id).join();
+  if (ids === queueIds && queueRows.length && box.children.length === rows.length) rows.forEach((r, i) => { if (r !== queueRows[i]) box.children[i].outerHTML = ico(r); });
+  else box.innerHTML = ico(rows.join(""));
+  queueRows = rows; queueIds = ids;
+}
 function renderQueue(list) {
   const all = list.length;
   if (chFilter) {   // đang tìm theo tên kênh -> chỉ hiện video của kênh đó
     const cur = (ttInfo && ttInfo.channel || "").toLowerCase();
     list = list.filter(j => chFilter.ids.has(j.id) || (cur && (j.channel || "").toLowerCase() === cur));
-    $("queueFlt").hidden = false; $("queueFlt").textContent = `🔎 kênh “${chFilter.q}”: ${list.length}/${all} video`;
+    $("queueFlt").hidden = false; setT($("queueFlt"), `🔎 kênh “${chFilter.q}”: ${list.length}/${all} video`);
   } else $("queueFlt").hidden = true;
-  if (!list.length) { queueHtml = ""; $("queueList").innerHTML = chFilter
+  if (!list.length) { queueRows = []; $("queueList").innerHTML = chFilter
     ? `<div class="empty">Chưa có video nào của kênh “${esc(chFilter.q)}”. Thêm link ở trên — video sẽ được gắn vào kênh này.</div>`
     : '<div class="empty">Chưa có video nào. Thêm video ở trên để bắt đầu.</div>'; return; }
   const now = Date.now() / 1000;
-  const html = list.map(j => {
+  paintRows(list, list.map(j => {
     let t = "";
     if (j.status === "done" && !j.no_subs) t = "xong trong " + dur(j.elapsed || 0);
     else if (j.started && !FIN.includes(j.status) && j.status !== "queued") {
@@ -2479,7 +2665,7 @@ function renderQueue(list) {
       if (j.progress > 8) t += " · còn ~" + dur(el / j.progress * (100 - j.progress));
     }
     const len = j.duration ? " · " + fmt(j.duration) : "";
-    const cutInfo = j.last_part ? `<span class="dl ok" title="Các part TikTok đã xuất">✂ đã cắt tới パート${j.last_part}</span>` : "";
+    const cutInfo = j.last_part ? `<span class="dl cutok" title="Các part TikTok đã xuất">✂ đã cắt tới パート${j.last_part}</span>` : "";
     // Trạng thái tải video về máy (chỉ với link YouTube)
     let dl = "";
     if (j.dl_status === "done") dl = `<span class="dl ok">💾 Đã lưu video</span>`;
@@ -2526,20 +2712,19 @@ function renderQueue(list) {
     if (j.channel) tags = `<span class="tag ch" title="${esc(why || "")}">📺 ${esc(j.channel)}</span>` + tags;
     else if (why) tags = `<span class="tag ch">📺 ${esc(why)}</span>` + tags;
     return `<div class="job ${j.status} ${in1 ? "open1" : ""}" data-id="${j.id}">
-      <span>${ICON[j.status] || "•"}</span>
-      <div style="min-width:0"><div class="title">${esc(j.title)}</div>
+      <span class="thumb">🎬${j.thumb ? `<img src="/api/thumb/${j.id}" alt="" loading="lazy" onerror="this.remove()">` : ""}<em>${ICON[j.status] || "•"}</em></span>
+      <div style="min-width:0"><div class="title">${escRaw(j.title)}</div>
         <div class="msg">${tags}${cutInfo}${dl}${skipSubs}${undub}${esc(j.message)}${len}${j.sub_source ? " · " + esc(j.sub_source) : ""}</div></div>
       <div class="pbar"><i style="width:${j.progress || 0}%"></i></div>
       <div class="time">${t}${actBtn}</div>
       <button class="del" title="Mở thư mục chứa video" data-reveal="${j.id}" ${hasFile ? "" : "hidden"}>📂</button>
       <button class="del" title="Xoá khỏi danh sách (không xoá file video)" data-del="${j.id}" ${busy ? "hidden" : ""}>✕</button>
     </div>`;
-  }).join("");
-  if (html !== queueHtml) $("queueList").innerHTML = queueHtml = html;   // không có gì đổi -> không vẽ lại cả danh sách
+  }));
 }
 $("queueList").onclick = async e => {
   const row = e.target.closest(".job"); if (!row) return;
-  queueHtml = "";   // vừa bấm nút -> lượt cập nhật tới vẽ lại (nút bị khoá tạm mở lại được)
+  queueRows = [];   // vừa bấm nút -> lượt cập nhật tới vẽ lại (nút bị khoá tạm mở lại được)
   const rev = e.target.closest("[data-reveal]");
   if (rev) { fetch("/api/reveal/" + rev.dataset.reveal, { method: "POST" }); return; }
   const del = e.target.closest("[data-del]");
@@ -2624,7 +2809,7 @@ async function chSearch() {
     }
     html += `<div class="ln" style="color:var(--muted);font-size:12px">Thư mục chứa các kênh: <code>${esc(r.root)}</code>
       <button class="folder-link" data-root>đổi chỗ chứa các kênh</button></div>`;
-    $("chRes").innerHTML = html;
+    $("chRes").innerHTML = ico(html);
     if ($("queue").classList.contains("collapsed")) $("queueHead").onclick();
     renderQueue(jobsCache); chLoadNames();
   } finally { $("chGo").disabled = false; }
@@ -2639,7 +2824,7 @@ $("chRes").onclick = async e => {
   if (e.target.closest("[data-create]")) {
     const r = await chUse({ name: ttInfo.channel, path: ttInfo.parts_folder, create: true });
     if (r) { toast("Đã tạo thư mục " + r.today); e.target.closest("[data-create]").outerHTML =
-      `<span class="ok">✅ Đã tạo <code>${esc(r.today)}</code></span>`; chLoadNames(); }
+      `<span class="ok">${icon("ok")} Đã tạo <code>${esc(r.today)}</code></span>`; chLoadNames(); }
     return;
   }
   const chip = e.target.closest("[data-path]");
@@ -2661,10 +2846,21 @@ async function setSubs(id, on) {
 }
 
 // bad = thông báo lỗi (đỏ). Cùng 1 nội dung đang hiện rồi thì không hiện chồng thêm.
+// hashtag chung cho TikTok Nhật (tối đa 5 cái mỗi bài). Muốn đổi thì sửa ngay dòng dưới
+const JP_TAGS = "#おすすめ #おすすめにのりたい #運営さん大好き #バズりたい #切り抜き ";
+async function copyTags() {
+  let ok = true;
+  try { await navigator.clipboard.writeText(JP_TAGS); }
+  catch {   // trình duyệt không cho dùng clipboard kiểu mới -> chép kiểu cũ
+    const a = document.createElement("textarea"); a.value = JP_TAGS; a.style.cssText = "position:fixed;opacity:0";
+    document.body.append(a); a.select(); ok = document.execCommand("copy"); a.remove();
+  }
+  toast(ok ? "Đã chép hashtag tiếng Nhật, sang TikTok bấm Ctrl + V" : "Chưa chép được hashtag, bấm lại giúp nhé", !ok);
+}
 function toast(msg, bad) {
   if ([...$("toasts").children].some(t => t.dataset.msg === msg)) return;
   const el = document.createElement("div"); el.className = "toast" + (bad ? " bad" : ""); el.dataset.msg = msg;
-  el.innerHTML = `<span>${bad ? "⚠️" : "✅"}</span><span>${esc(msg)}</span><button title="Đóng">✕</button>`;
+  el.innerHTML = ico(`<span>${bad ? "⚠️" : "✅"}</span><span>${esc(msg)}</span><button title="Đóng">✕</button>`);
   el.querySelector("button").onclick = () => el.remove();
   $("toasts").appendChild(el); setTimeout(() => el.remove(), 10000);
 }
@@ -2673,7 +2869,7 @@ function toast(msg, bad) {
 async function checkVersion() {
   let stale = false;
   try { const r = await fetch("/api/version"); const d = r.ok ? await r.json() : {}; stale = r.status === 404 || d.stale;
-    if (d.tu_thay) $("staleBar").innerHTML = "⚠️ Tool vừa được cập nhật nhưng vẫn đang chạy bản cũ — bấm lại <b>biểu tượng app</b> (hoặc start.bat), tool tự tắt bản cũ và mở bản mới (đang tải / xuất dở thì chờ xong đã)."; } catch { return; }
+    if (d.tu_thay) $("staleBar").innerHTML = ico("⚠️ Tool vừa được cập nhật nhưng vẫn đang chạy bản cũ — bấm lại <b>biểu tượng app</b> (hoặc start.bat), tool tự tắt bản cũ và mở bản mới (đang tải / xuất dở thì chờ xong đã)."); } catch { return; }
   $("staleBar").hidden = !stale;
 }
 checkVersion(); setInterval(checkVersion, 30000);
@@ -2691,7 +2887,7 @@ $("quitBtn").onclick = async () => {
   if (r && !r.ok) return toast(OLD_TOOL, true);
   document.querySelectorAll("video").forEach(v => v.pause());
   const o = document.createElement("div"); o.id = "offView";
-  o.innerHTML = "<b>⏻ Đã tắt tool</b><span>Mở lại: bấm biểu tượng Tool Reup TikTok ngoài Desktop (hoặc start.bat).</span>";
+  o.innerHTML = ico("<b>⏻ Đã tắt tool</b><span>Mở lại: bấm biểu tượng Tool Reup TikTok ngoài Desktop (hoặc start.bat).</span>");
   document.body.appendChild(o);
   setTimeout(() => window.close(), 900);   // cửa sổ app thì tự đóng; tab trình duyệt thường thì giữ lại dòng trên
 };
@@ -2703,7 +2899,7 @@ $("netBtn").onclick = async () => {
   const isB = ["", "ytphu", "firefox", "edge", "chrome"].includes(ck);
   $("ckSel").value = isB ? ck : "file"; $("ckFile").value = isB ? "" : ck; $("ckFile").hidden = isB;
   $("ytphuRow").hidden = ck !== "ytphu";
-  $("pxIn").value = s.proxy || ""; $("wbChk").checked = s.whisper_when_blocked; $("ntRes").textContent = "";
+  $("pxIn").value = s.proxy || ""; $("wbChk").checked = s.whisper_when_blocked; setT($("ntRes"), "");
   $("netModal").hidden = false;
 };
 $("ckSel").onchange = () => { $("ckFile").hidden = $("ckSel").value !== "file"; $("ytphuRow").hidden = $("ckSel").value !== "ytphu"; };
@@ -2713,13 +2909,13 @@ const VPN_STATE = { Connected: "đang kết nối", Disconnected: "đang TẮT",
 function showVpn(s) {
   if (!s || !s.installed) { $("vpnBox").hidden = true; return; }
   $("vpnBox").hidden = false;
-  $("vpnState").textContent = `ExpressVPN ${VPN_STATE[s.state] || s.state}${s.region ? " · máy chủ " + s.region : ""}` +
-    (s.ip ? ` · IP ${s.ip}` : "") + (s.last ? ` · lần kết nối gần nhất: ${s.last}` : "");
+  setT($("vpnState"), `ExpressVPN ${VPN_STATE[s.state] || s.state}${s.region ? " · máy chủ " + s.region : ""}` +
+    (s.ip ? ` · IP ${s.ip}` : "") + (s.last ? ` · lần kết nối gần nhất: ${s.last}` : ""));
 }
 const loadVpn = () => fetch("/api/vpn").then(r => r.json()).then(showVpn).catch(() => {});
 $("netBtn").addEventListener("click", loadVpn);
 $("vpnRot").onclick = async () => {
-  $("vpnRot").disabled = true; $("vpnState").textContent = "⏳ Đang kết nối lại ExpressVPN Tokyo và thử YouTube… (tối đa ~1 phút)";
+  $("vpnRot").disabled = true; setT($("vpnState"), "⏳ Đang kết nối lại ExpressVPN Tokyo và thử YouTube… (tối đa ~1 phút)");
   const r = await postJson("/api/vpn", { rotate: true });
   $("vpnRot").disabled = false;
   if (r.error) { toast(r.error, true); } else toast("Đã kết nối ExpressVPN " + r.region + (r.ip ? " · IP " + r.ip : ""));
@@ -2731,11 +2927,11 @@ const saveNet = () => fetch("/api/net-settings", { method: "POST", headers: { "C
 $("netSave").onclick = async () => { await saveNet(); $("netModal").hidden = true; toast("Đã lưu cài đặt mạng YouTube"); };
 $("netClose").onclick = () => { $("netModal").hidden = true; };
 $("ntBtn").onclick = async () => {
-  $("ntBtn").disabled = true; $("ntRes").textContent = "Đang thử…";
+  $("ntBtn").disabled = true; setT($("ntRes"), "Đang thử…");
   await saveNet();
   const r = await fetch("/api/net-test", { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ url: $("ntUrl").value }) }).then(r => r.json()).catch(() => ({ message: "Không kết nối được tool" }));
-  $("ntRes").textContent = (r.ok ? "✅ " : "⚠️ ") + r.message; $("ntBtn").disabled = false;
+  setT($("ntRes"), (r.ok ? "✅ " : "⚠️ ") + r.message); $("ntBtn").disabled = false;
 };
 
 /* ---------- Tự dọn ổ đĩa ---------- */
@@ -2774,7 +2970,7 @@ addEventListener("resize", () => { if (onDang()) fitDang(); });
 let oldToolTold = false;
 function showDang(d) {   // tên kênh đang đăng / lỗi mạng hiện ngay trên thẻ, đang ở phần cắt cũng thấy
   const b = $("tabDang");
-  b.textContent = d.cho_tool_cu ? "⚠ Đóng tool đăng cũ" : d.alert ? "⛔ Lỗi mạng khi đăng" : d.kenh ? "📤 Đang đăng: " + d.kenh : "📤 Đăng TikTok";
+  setT(b, d.cho_tool_cu ? "⚠ Đóng tool đăng cũ" : d.alert ? "⛔ Lỗi mạng khi đăng" : d.kenh ? "📤 Đang đăng: " + d.kenh : "📤 Đăng TikTok");
   b.classList.toggle("bad", !!(d.alert || d.cho_tool_cu)); b.classList.toggle("live", !!d.kenh);
   if (d.cho_tool_cu && !oldToolTold) { oldToolTold = true;
     toast("Tool đăng cũ còn đang mở — đóng cửa sổ đen “Tool dang TikTok V2” đi. Từ giờ phần đăng nằm ngay trong tool này.", true); }

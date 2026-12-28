@@ -5,27 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Đăng TikTok</title>
 <style>
-:root{color-scheme:dark;--bg:#0f1115;--panel:#171a21;--panel2:#1e222b;--line:#2a2f3a;--text:#e6e8ee;--muted:#8b93a7;
---accent:#e5484d;--ok:#4ade80;--ok-soft:#12301d;--warn:#facc15;--warn-soft:#33270b;--bad:#f87171;--bad-soft:#3a1515;--info:#60a5fa;--info-soft:#13233f}
+:root{color-scheme:dark;--bg:#131313;--panel:#1c1c1c;--panel2:#272727;--line:#373737;--text:#fff;--muted:#e6e6e6;
+--accent:#d73c43;--ok:#7fcb9c;--ok-soft:#2b3630;--warn:#dcc383;--warn-soft:#3b362c;--bad:#ff9d95;--bad-soft:#442527;--info:#fff;--info-soft:#4a2428}
+.i{width:1.2em;height:1.2em;vertical-align:-.24em;flex:none}input[type=checkbox]{accent-color:var(--accent)}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
 button,input{font:inherit;color:inherit}
-header{background:var(--panel);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:8px 20px}
-main{max-width:1600px;margin:0 auto;padding:14px 20px 40px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-.card h3{margin:0;font-size:15px}
+header{max-width:1600px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px 24px 0}
+main{max-width:1600px;margin:0 auto;padding:14px 24px 40px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.card h3{margin:0;font-size:16px}
 .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sp{flex:1}
-.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:2px 9px;border-radius:999px;white-space:nowrap;background:var(--panel2);color:var(--muted);border:0}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;padding:4px 11px;border-radius:999px;white-space:nowrap;background:var(--panel2);color:var(--muted);border:0}
 button.pill{cursor:pointer}
 .ok{background:var(--ok-soft);color:var(--ok)}.warn{background:var(--warn-soft);color:var(--warn)}.bad{background:var(--bad-soft);color:var(--bad)}.info{background:var(--info-soft);color:var(--info)}
-.btn{border:1px solid var(--line);background:var(--panel);padding:6px 12px;border-radius:8px;cursor:pointer}
-.btn:hover{background:var(--panel2)}.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn{border:1px solid var(--line);background:var(--panel2);padding:0 15px;min-height:38px;border-radius:10px;cursor:pointer}
+.btn:hover{border-color:#525252}.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
 .btn:disabled{opacity:.45;cursor:default}
 .hint{font-size:12px;color:var(--muted)}
 /* thanh phiên đăng */
 #sess{position:sticky;top:0;z-index:4;margin-bottom:14px}
-.steps{display:flex;gap:6px;margin:10px 0}
-.step{flex:1;text-align:center;font-size:12px;padding:7px 4px;border-radius:8px;background:var(--panel2);color:var(--muted)}
+.steps{display:flex;gap:8px;margin:16px 0}
+.step{flex:1;text-align:center;font-size:13px;padding:11px 6px;border-radius:10px;background:var(--panel2);color:var(--muted)}
 .step.done{background:var(--ok-soft);color:var(--ok)}.step.now{background:var(--info-soft);color:var(--info);font-weight:600}
 .vids{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:96px;overflow:auto}
 .vid{font-size:12px;padding:3px 8px;border-radius:6px;background:var(--panel2);max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -40,10 +41,10 @@ button.pill{cursor:pointer}
   border-radius:12px;background:var(--panel);flex-wrap:wrap}
 .ch b{font-size:15px}
 .banner{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:10px 14px;margin-bottom:14px}
-.log{background:#0b0d11;color:#d6dae2;font:12px/1.5 Consolas,monospace;border-radius:10px;padding:10px 12px;height:330px;overflow:auto;white-space:pre-wrap;margin-top:8px}
-.log .t{color:#6b7280;margin-right:6px}
+.log{background:#111;color:#fff;font:12px/1.5 Consolas,monospace;border-radius:12px;padding:10px 12px;height:330px;overflow:auto;white-space:pre-wrap;margin-top:8px}
+.log .t{color:#c8c8c8;margin-right:6px}
 .form{display:grid;gap:8px;margin-top:10px}.form label{display:grid;gap:3px;font-size:12px;color:var(--muted)}
-.form input{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 9px;width:100%}
+.form input{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:8px 10px;width:100%}
 details summary{cursor:pointer;font-weight:600}
 #toast{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:9}
 #toast div{background:var(--text);color:var(--panel);padding:9px 14px;border-radius:10px;max-width:380px}
@@ -124,7 +125,12 @@ details summary{cursor:pointer;font-weight:600}
   </div>
 </main>
 <div id="toast"></div>
+<script src="/icons.js"></script>
 <script>
+// tool đang mở còn là bản cũ (chưa có /icons.js): vẫn chạy bình thường, chỉ hiện ký hiệu thay cho hình
+if (typeof ico === "undefined") Object.assign(window, { ico: h => h, icon: () => "", icoPage() {}, setT: (el, s) => { el.textContent = s ?? ""; },
+  escRaw: s => String(s ?? "").replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`) });
+icoPage();
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 async function api(u, o = {}) {
@@ -160,16 +166,16 @@ async function refresh() {
   const np = $("#netPill");
   np.className = "pill " + (p.alert ? "bad" : p.active ? "ok" : "");
   np.textContent = p.alert ? "Mất mạng / VPN" : p.active ? "Mạng ổn định" : "Chưa theo dõi";
-  $("#sTitle").textContent = p.step === 5 ? "✅ Đã đăng xong" : p.active ? "Đang đăng: " + (p.kenh || "") : "Chưa mở kênh nào – xuất part xong tool tự mở kênh đó";
+  setT($("#sTitle"), p.step === 5 ? "✅ Đã đăng xong" : p.active ? "Đang đăng: " + (p.kenh || "") : "Chưa mở kênh nào – xuất part xong tool tự mở kênh đó");
   const nextUp = p.active ? p.order.slice(p.idx + 1) : [];
   $("#sProg").textContent = p.active && p.order.length ? `Kênh ${p.idx + 1}/${p.order.length}` +
     (nextUp.length ? ` · Hàng chờ: ${nextUp.join(", ")}` : "") : "";
   const k = p.step === 5 ? 5 : p.active ? p.step : -1;
   $("#steps").innerHTML = STEPS.map((s, i) => `<div class="step ${i < k ? "done" : i === k ? "now" : ""}">${i < k ? "✓ " : ""}${s}</div>`).join("");
-  $("#sMsg").textContent = (p.busy ? "⏳ " : "") + (run ? (p.msg || "") : "");
+  setT($("#sMsg"), (p.busy ? "⏳ " : "") + (run ? (p.msg || "") : ""));
   const hk = ST.phim_tat || {};
   $("#hkPill").className = "pill " + (hk.ok ? "info" : "warn");
-  $("#hkPill").textContent = hk.ok ? `⌨ ${hk.phim}${hk.bam_2_lan ? " ×2" : ""}` : "⌨ " + (hk.loi || "chưa có phím tắt");
+  setT($("#hkPill"), hk.ok ? `⌨ ${hk.phim}${hk.bam_2_lan ? " ×2" : ""}` : "⌨ " + (hk.loi || "chưa có phím tắt"));
   document.querySelectorAll("#sess [data-a]").forEach(b => b.disabled = !p.active || p.busy);
   renderDone(ST.da_dang);
   if (p.active && p.kenh) {
@@ -181,7 +187,7 @@ async function loadVids(k, d) {
   try {
     const r = await api(`/dang/api/videos?kenh=${encodeURIComponent(k)}&ngay=${d}`);
     $("#vids").innerHTML = r.video.map(v => v.trung
-      ? `<span class="vid dup" title="${esc(v.trung)}">⛔ ${esc(v.ten)}</span>`
+      ? `<span class="vid dup" title="${esc(v.trung)}">${icon("ban")} ${esc(v.ten)}</span>`
       : `<span class="vid" title="${esc(v.ten)}">${v.phan ? "<b>P" + v.phan + "</b> " : ""}${esc(v.ten)}</span>`).join("");
     $("#nextBtn").textContent = `Xong kênh này (${r.video.filter(v => !v.trung).length} video) →`;
   } catch (e) { toast(e.message, true); }
@@ -207,8 +213,8 @@ async function loadCfg() {
   $("#cRoot").value = c.thu_muc_goc; $("#cLoc").value = c.dia_diem; $("#cFF").value = c.firefox_exe;
   $("#cIni").value = c.firefox_profiles_ini; $("#cDir").value = c.thu_muc_ho_so_firefox;
   $("#cHk").value = c.phim_xong_kenh || ""; $("#cHk2").checked = c.phim_bam_2_lan !== false; $("#cRatio").value = c.ti_le_thu_muc ?? 0.5;
-  $("#cProfiles").textContent = (c._firefox_tim_thay ? "Firefox: " + c._firefox_tim_thay : "⚠ Chưa tìm thấy Firefox") +
-    " · " + c._ho_so.length + " hồ sơ Firefox";
+  setT($("#cProfiles"), (c._firefox_tim_thay ? "Firefox: " + c._firefox_tim_thay : "⚠ Chưa tìm thấy Firefox") +
+    " · " + c._ho_so.length + " hồ sơ Firefox");
 }
 $("#saveCfg").onclick = async () => {
   try { await api("/dang/api/config", {json:{thu_muc_goc:$("#cRoot").value, dia_diem:$("#cLoc").value, firefox_exe:$("#cFF").value,
@@ -239,7 +245,7 @@ async function pollLog() {
   try {
     const rows = await api("/dang/api/logs?since=" + logSeq); if (!rows.length) return;
     const box = $("#log");
-    box.insertAdjacentHTML("beforeend", rows.map(r => `<div><span class="t">${r.t}</span>${esc(r.s)}</div>`).join(""));
+    box.insertAdjacentHTML("beforeend", rows.map(r => `<div><span class="t">${r.t}</span>${ico(esc(r.s))}</div>`).join(""));
     logSeq = rows[rows.length - 1].n; box.scrollTop = 1e9;
   } catch {} finally { logBusy = false; }
 }
