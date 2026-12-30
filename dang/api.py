@@ -136,6 +136,10 @@ def brief():
             "cho_tool_cu": waiting_old}
 
 
+def posted_parts(parts):
+    return thumuc.posted_parts(parts)
+
+
 def hotkey_get():
     cfg = load_config()
     return {"phim": cfg["phim_xong_kenh"], "bam_2_lan": bool(cfg["phim_bam_2_lan"]),

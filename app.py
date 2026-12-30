@@ -752,6 +752,7 @@ def list_item(j, full):
     out["last_part"] = max((p["n"] for p in j.get("parts") or [] if p["status"] == "done"), default=0)
     if full:
         out["parts"] = j.get("parts") or []
+        out["posted"] = dang.posted_parts(out["parts"])
     return out
 
 
@@ -775,7 +776,8 @@ def get_job(jid):
     ensure_proxy(job)   # mở video ra xem -> chưa có bản xem nhẹ thì tạo ngầm
     with lock:
         check_file(job)
-        return jsonify(job | {"proxy_ok": proxy_ok(job), "proxy_busy": jid in proxy_busy})
+        return jsonify(job | {"proxy_ok": proxy_ok(job), "proxy_busy": jid in proxy_busy,
+                              "posted": dang.posted_parts(job.get("parts") or [])})
 
 
 @app.delete("/api/jobs/<jid>")
@@ -1103,9 +1105,6 @@ def retry_job(jid):
 def request_subs(job):
     """Video trước đó bỏ qua phụ đề -> giờ cần: lấy / dịch phụ đề như bình thường."""
     cancels[job["id"]] = threading.Event()
-    with lock:
-        if job.get("sub_style"):
-            job["sub_style"]["on"] = 1   # có phụ đề -> nung vào part
     update(job, no_subs=False, status="queued", progress=0, message="Đang chờ tới lượt tạo phụ đề…")
     save(job)
     executor.submit(run_job, job)
@@ -1398,9 +1397,8 @@ def get_sub_style(body):
 
 def global_sub(sub_style):
     """Kiểu phụ đề lưu chung cho video sau: giữ font / màu / cỡ… nhưng KHÔNG mang theo Bật/Tắt —
-    tắt phụ đề ở video đã có phụ đề sẵn thì video khác vẫn bật như cũ."""
-    on = (P.SETTINGS.get("sub_style") or {}).get("on", T.SUB_DEFAULT.get("on", 1))
-    return {**sub_style, "on": on}
+    video mới luôn bắt đầu ở TẮT, video nào cần nung phụ đề Nhật thì bật riêng video đó."""
+    return {**sub_style, "on": T.SUB_DEFAULT["on"]}
 
 
 def part_clips(raw, s, e, length, removed):
@@ -1449,6 +1447,8 @@ def create_parts(jid):
     with lock:
         parts = job.setdefault("parts", [])
         busy = {p["n"] for p in parts if p["status"] in ("queued", "rendering")}
+        done_posted = set(dang.posted_parts(parts))   # part đã đăng mà xuất lại đúng đoạn cũ -> vẫn nhớ là đã đăng
+        posted = {p["n"]: p for p in parts if p["n"] in done_posted}
     new = []
     for c in cuts:
         n = int(c["n"])
@@ -1466,6 +1466,9 @@ def create_parts(jid):
                 "title1": title1, "style": style, "sub_style": sub_style, "cover": cover, "frame": vframe,
                 "status": "queued", "progress": 0, "message": "Chờ xuất…",
                 "file": part_out_path(job, n, title1), "created": time.time(), "day": time.strftime("%d-%m")}
+        old = posted.get(n)
+        part["posted"] = bool(old and abs(old["start"] - part["start"]) < 0.05 and abs(old["end"] - part["end"]) < 0.05
+                              and (old.get("clips") or None) == (clips or None))
         with lock:
             parts[:] = [p for p in parts if p["n"] != n] + [part]
             parts.sort(key=lambda p: p["n"])
@@ -1669,7 +1672,7 @@ def tiktok_info():
                    style=T.norm_style(P.SETTINGS.get("tiktok_style")), default_style=T.DEFAULT_STYLE,
                    limits=T.STYLE_LIMITS,
                    fonts=[{"key": k, "name": v[0], "file": bool(v[1])} for k, v in T.FONTS.items()],
-                   sub_style=T.norm_sub(P.SETTINGS.get("sub_style")), sub_default=T.SUB_DEFAULT, sub_limits=T.SUB_LIMITS,
+                   sub_style=T.norm_sub(global_sub(P.SETTINGS.get("sub_style") or {})), sub_default=T.SUB_DEFAULT, sub_limits=T.SUB_LIMITS,
                    cover_default=T.COVER_DEFAULT, auto_post=P.SETTINGS.get("auto_post", True) is not False,
                    **folder_info())
 

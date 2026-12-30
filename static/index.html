@@ -861,10 +861,10 @@ class Floater {
 
 class TikTok {
   constructor(viewer, root) {
-    this.v = viewer; this.job = null; this.cuts = []; this.cur = null; this.parts = []; this.msg = "";
+    this.v = viewer; this.job = null; this.cuts = []; this.cur = null; this.parts = []; this.posted = []; this.msg = "";
     this.bank = 0;   // phím 1/2/3 đang trỏ vào cuts[bank], cuts[bank+1], cuts[bank+2] (bấm Z = lượt 3 part kế)
     this.zoom = 1; this.style = { font: "noto", box: "#00BFFF", text: "white" };
-    this.sub = { on: 1, font: "noto", color: "#FFFFFF", size: 56, outline: "#000000", outline_w: 4, shadow: 1, pos: "over", gap: 40, max_lines: 2 };
+    this.sub = { on: 0, font: "noto", color: "#FFFFFF", size: 56, outline: "#000000", outline_w: 4, shadow: 1, pos: "over", gap: 40, max_lines: 2 };
     this._subCache = new Map();
     this.cover = { ...COVER0, ranges: [] };
     this.coverEdit = false;
@@ -1244,7 +1244,7 @@ class TikTok {
   }
 
   load(job) {
-    this.job = job; this.parts = job.parts || []; this.el.box.hidden = false; this.el.tl.hidden = false;
+    this.job = job; this.parts = job.parts || []; this.posted = job.posted || []; this.el.box.hidden = false; this.el.tl.hidden = false;
     if (this.el.side.hidden) { this.el.side.hidden = false; let m = 0; try { m = +localStorage.getItem("tt-mini"); } catch {} this.setMini(!!m); }
     this._pvAt = null; this._pvUrl = null;
     this.cuts = (job.tt_cuts || []).map(c => { const x = cutOut(c); syncClips(x); return x; });
@@ -1421,12 +1421,12 @@ class TikTok {
     if ("zoom" in ch) { this.v.placeGuides(); this.v.showSub(true); } }
   vzoom() { return Math.max(100, Math.min(200, +this.style.zoom || 100)); }
   swF() { return Math.round(1080 * this.vzoom() / 100 / 2) * 2; }   // bề ngang video sau khi phóng (px khung 1080)
-  // video chưa tự chỉnh Bật/Tắt phụ đề nung: video "không tạo phụ đề" (đã có phụ đề sẵn) thì mặc định TẮT
-  subDefault(job) { if (!job.sub_style) this.sub.on = job.no_subs ? 0 : (ttInfo ? ttInfo.sub_style.on ?? 1 : 1); }
+  // video chưa tự chỉnh Bật/Tắt phụ đề nung -> mặc định TẮT, cần thì gạt công tắc riêng video đó
+  subDefault(job) { if (!job.sub_style) this.sub.on = 0; }
   // video đổi giữa "không tạo phụ đề" <-> "tạo phụ đề" trong lúc đang mở
   syncSubs(job) {
     if (!this.job || this.job.id !== job.id || !!this.job.no_subs === !!job.no_subs) return;
-    this.job.no_subs = job.no_subs; this.sub.on = job.no_subs ? 0 : 1;   // tạo phụ đề -> bật nung; bỏ qua -> tắt
+    this.job.no_subs = job.no_subs; if (job.no_subs) this.sub.on = 0;   // bỏ qua phụ đề -> tắt nung; tạo phụ đề -> giữ nguyên công tắc
     this.renderStyle(); this.save(); this.preview(); this.v.showSub(true);
   }
   setSub(ch) { Object.assign(this.sub, ch); this.renderStyle(); this.save(); this.preview(); this.render(); this.v.showSub(true); }
@@ -1626,13 +1626,18 @@ class TikTok {
   }
 
   partFor(c) { return this.parts.find(p => p.n === this.num(c)); }
+  // part đã xuất có đúng đoạn này không (chưa xét title1, kiểu chữ, zoom…)
+  sameCut(c, p) { return p && p.status === "done" && Math.abs(p.start - c.start) < 0.05 && Math.abs(p.end - c.end) < 0.05 &&
+    sameObj(p.clips || null, effClipsOut(c, this.removed)); }
+  // đã đăng (hoặc chờ xác nhận) đúng đoạn này -> đổi zoom / màu / tiêu đề không bắt xuất lại; muốn xuất lại thì bấm ↻
+  isPosted(c) { const p = this.partFor(c); return !!p && this.posted.includes(p.n) && this.sameCut(c, p); }
+  settled(c) { return this.upToDate(c, this.partFor(c)) || this.isPosted(c); }
   // đã xuất đúng đoạn này với đúng title1 + kiểu chữ chưa
-  upToDate(c, p) { return p && p.status === "done" && Math.abs(p.start - c.start) < 0.05 &&
-    Math.abs(p.end - c.end) < 0.05 && p.title1 === this.el.t1.value.trim() &&
+  upToDate(c, p) { return this.sameCut(c, p) && p.title1 === this.el.t1.value.trim() &&
     (!p.style || Object.keys(p.style).every(k => String(p.style[k] ?? "").toUpperCase() === String(this.style[k] ?? "").toUpperCase())) &&
     (!p.sub_style || Object.keys(p.sub_style).every(k => String(p.sub_style[k] ?? "").toUpperCase() === String(this.sub[k] ?? "").toUpperCase())) &&
     (!p.cover || sameObj(p.cover, this.coverNorm())) &&
-    sameObj(frameNorm(p.frame), frameNorm(this.frame)) && sameObj(p.clips || null, effClipsOut(c, this.removed)); }   // part xuất bằng bản cũ (chưa lưu kiểu chữ) -> không báo đã đổi
+    sameObj(frameNorm(p.frame), frameNorm(this.frame)); }   // part xuất bằng bản cũ (chưa lưu kiểu chữ) -> không báo đã đổi
 
   statusHtml(c) { return ico(this._status(c)); }
   _status(c) {
@@ -1641,7 +1646,9 @@ class TikTok {
     if (p.status === "rendering" || p.status === "queued") return `${p.status === "queued" ? "⏳ chờ xuất…" : "Đang xuất " + Math.round(p.progress) + "%"}
       <button class="ic" data-a="stop" data-pid="${p.pid}" title="Dừng xuất part này">⏹</button>
       <div class="pbar"><i style="width:${p.progress || 0}%;background:${this.color(c)}"></i></div>`;
-    if (p.status === "done") return (this.upToDate(c, p) ? `<span class="ok">✅ Đã xuất</span>` : `<span class="warn">✏️ đã đổi, chưa xuất lại</span>`) +
+    if (p.status === "done") return (this.upToDate(c, p) ? `<span class="ok">✅ Đã xuất</span>`
+      : this.isPosted(c) ? `<span class="ok" title="Part này đã đăng (hoặc đang chờ xác nhận) nên nút Xuất bỏ qua. Muốn xuất lại theo kiểu mới thì bấm ↻">📤 Đã đăng</span>`
+      : `<span class="warn">✏️ đã đổi, chưa xuất lại</span>`) +
       ` <a class="ic" data-a="play" href="/api/parts-media/${this.job.id}/${p.pid}?t=${p.finished || p.created}" target="_blank" title="Xem file đã xuất">▶</a>` +
       `<button class="ic" data-a="reveal" data-pid="${p.pid}" title="Mở thư mục chứa file">📂</button>`;
     return `<span class="bad" title="${esc(p.message)}">${p.status === "stopped" ? "⏹ đã dừng" : "⚠️ " + esc(p.message)}</span>`;
@@ -1687,7 +1694,7 @@ class TikTok {
     setT(this.el.warns, [this.msg, ...warns].filter(Boolean).join("\n"));
     const ready = this.cuts.filter(c => c.end != null && c.end > c.start);
     const busy = c => { const p = this.partFor(c); return p && ["queued", "rendering"].includes(p.status); };
-    const todo = ready.filter(c => !this.upToDate(c, this.partFor(c)) && !busy(c));
+    const todo = ready.filter(c => !this.settled(c) && !busy(c)), skip = ready.filter(c => this.settled(c) && !this.upToDate(c, this.partFor(c))).length;
     this.el.go.disabled = !todo.length || !this.hasFile();
     this.el.go.textContent = todo.length ? `Xuất ${todo.length} part` : "Xuất part";
     // lượt đang cắt đã có part -> cho cắt tiếp 3 part kế (không cần xuất trước)
@@ -1700,7 +1707,8 @@ class TikTok {
     setT(this.el.note, !j ? "" : !this.hasFile()
       ? (j.dl_status === "downloading" ? `Chờ tải video xong (${Math.round(j.dl_progress || 0)}%) mới xuất được.`
         : j.dl_status === "error" ? "Tải video lỗi — bấm 📎 Gắn file video nếu bạn đã tải bằng cách khác." : "Cần có file video trên máy mới xuất được.")
-      : (ready.length ? `Tổng ${dur(ready.reduce((a, c) => a + clen(c, rm) / SPEED, 0))} sau 1.1x` : ""));
+      : (ready.length ? `Tổng ${dur(ready.reduce((a, c) => a + clen(c, rm) / SPEED, 0))} sau 1.1x` : "")
+        + (skip ? ` · bỏ qua ${skip} part đã đăng (bấm ↻ nếu muốn xuất lại)` : ""));
     this.el.attach.hidden = !j || j.kind !== "youtube" || this.hasFile();
     if (ttInfo) this.el.fpath.textContent = ttInfo.today;
     const h = this.history();
@@ -1712,7 +1720,7 @@ class TikTok {
   // Mọi part trong bảng đã xuất xong, đúng như đang chọn -> dọn bảng cho gọn, đánh số tiếp như cũ.
   nextBatch() {
     const lastEnd = Math.max(0, ...this.cuts.map(c => c.end || 0));
-    if (this.cuts.length && this.cuts.every(c => this.upToDate(c, this.partFor(c)))) {
+    if (this.cuts.length && this.cuts.every(c => this.settled(c))) {
       const nextN = Math.max(this.first() + this.cuts.length, ...this.parts.map(p => p.n + 1));
       this.cuts = []; this.bank = 0; this.el.first.value = nextN;
     } else if (this.cuts.length > this.bank) {
@@ -1733,7 +1741,7 @@ class TikTok {
     const t = Math.max(0, ...ends.filter(x => isFinite(x)));
     return job.duration ? Math.min(t, Math.max(0, job.duration - 1)) : t;
   }
-  nextLabel() { const allDone = this.cuts.length && this.cuts.every(c => this.upToDate(c, this.partFor(c)));
+  nextLabel() { const allDone = this.cuts.length && this.cuts.every(c => this.settled(c));
     const a = allDone ? Math.max(this.first() + this.cuts.length, ...this.parts.map(p => p.n + 1)) : this.first() + this.cuts.length;
     return `➕ Cắt tiếp パート${a}–${a + 2}`; }
 
@@ -2004,9 +2012,9 @@ class TikTok {
     if (job.title !== this.job.title) { this.job.title = job.title;
       if (!this.el.t1.value.trim() && this.defaultTitle(job)) { this.el.t1.value = this.defaultTitle(job); this.save(); this.preview(); } }
     if (job.status === "done" && this.job.status !== "done") { this.job.status = "done"; this.loadIdeas(false); }
-    const sig = JSON.stringify(job.parts || []);
+    const sig = JSON.stringify([job.parts || [], job.posted || []]);
     if (sig === this._sig) { this.renderInfo(); return; }
-    const first = !this._sig; this._sig = sig; this.parts = job.parts || [];
+    const first = !this._sig; this._sig = sig; this.parts = job.parts || []; this.posted = job.posted || [];
     this.cuts.forEach((c, i) => { const td = this.el.body.querySelector(`[data-st="${i}"]`); if (td) td.innerHTML = this.statusHtml(c); });
     this.renderInfo(); if (!this.drag) this.drawTimeline();
     if (!first && this.parts.some(p => p.status === "done" && p.finished > Date.now() / 1000 - 3)) {
@@ -2017,7 +2025,7 @@ class TikTok {
 
   async exportParts(only) {
     if (!this.job) return;
-    let list = only || this.cuts.filter(c => c.end != null && c.end > c.start && !this.upToDate(c, this.partFor(c)));
+    let list = only || this.cuts.filter(c => c.end != null && c.end > c.start && !this.settled(c));
     list = list.filter(c => { const p = this.partFor(c); return !(p && ["queued", "rendering"].includes(p.status)); });
     if (!list.length) return;
     this.el.go.disabled = true;

@@ -407,7 +407,7 @@ def title_lines(title1, style=None):
 # pos: "over" = đè lên mép dưới video (gap = cách mép dưới video lên); "below" = trong dải đen dưới video (gap = cách mép xuống)
 #      "box" = nằm giữa hộp che phụ đề gốc; "free" = độ cao tự chọn (free_y = tâm khối phụ đề, px trong khung 1920)
 SUB_POS = ("over", "below", "box", "free")
-SUB_DEFAULT = {"on": 1, "font": "noto", "color": "#FFFFFF", "size": 56, "outline": "#000000", "outline_w": 4,
+SUB_DEFAULT = {"on": 0, "font": "noto", "color": "#FFFFFF", "size": 56, "outline": "#000000", "outline_w": 4,
                "shadow": 1, "pos": "over", "gap": 40, "max_lines": 2, "free_y": 1300}
 SUB_LIMITS = {"on": (0, 1), "size": (24, 110), "outline_w": (0, 10), "shadow": (0, 1), "gap": (0, 400), "max_lines": (1, 3),
               "free_y": (0, 1920)}

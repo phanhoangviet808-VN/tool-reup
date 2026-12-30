@@ -1,6 +1,7 @@
 """Quét thư mục: <gốc>/<kênh>/<thư mục ngày>/video. Sắp đúng thứ tự phần, cảnh báo thiếu/trùng phần,
 chặn video trùng nội dung hoặc đã đăng trên kênh (sổ da_dang.json)."""
 import hashlib
+import os
 from datetime import date, datetime
 from pathlib import Path
 
@@ -167,6 +168,47 @@ def confirm(pid, hashes):
         n = mark_posted(it["kenh"], posted, date.fromisoformat(it["ngay"])) if posted else 0
         write_json(PENDING_FILE, [x for x in items if x["id"] != pid])
     return it["kenh"], n, len(it["video"]) - len(posted)
+
+
+# ---------------------------------------------------------------- Part nào của video đang cắt đã đăng rồi
+_posted_cache = {"sig": None}
+
+
+def _posted_index():
+    """Đường dẫn video đã đăng / đang chờ xác nhận -> giờ ghi; kèm (kênh, tên file). Sổ chưa đổi thì dùng lại bản đã đọc."""
+    sig = tuple(os.stat(f).st_mtime_ns if os.path.exists(f) else 0 for f in (REGISTRY_FILE, PENDING_FILE))
+    if _posted_cache["sig"] != sig:
+        rows = [(k.split("|", 1)[0], r.get("video"), r.get("luc")) for k, r in read_json(REGISTRY_FILE, {}).items()]
+        rows += [(it["kenh"], v["duong_dan"], it["luc"]) for it in pending() for v in it["video"]]
+        paths, names = {}, set()
+        for kenh, path, luc in rows:
+            if not path:
+                continue
+            try:
+                t = datetime.fromisoformat(luc).timestamp()
+            except (TypeError, ValueError):
+                t = 0
+            key = os.path.normcase(os.path.normpath(path))
+            paths[key] = max(t, paths.get(key, 0))
+            names.add((os.path.normcase(kenh), os.path.basename(key)))
+        _posted_cache.update(sig=sig, paths=paths, names=names)
+    return _posted_cache["paths"], _posted_cache["names"]
+
+
+def posted_parts(parts):
+    """Số các part (của phần cắt) đã đăng hoặc đang chờ xác nhận -> nút Xuất chung bỏ qua, khỏi xuất lại + đăng trùng."""
+    paths, names = _posted_index()
+    out = []
+    for p in parts:
+        if p.get("status") != "done" or not p.get("file"):
+            continue
+        key = os.path.normcase(os.path.normpath(p["file"]))
+        ok = p.get("posted") or paths.get(key, -1) >= (p.get("finished") or 0)   # file bị xuất đè SAU khi đăng thì không tính
+        if not ok and "posted" not in p:   # part xuất từ bản tool cũ: nhận theo kênh + tên file (tiêu đề + số part)
+            ok = (os.path.basename(os.path.dirname(os.path.dirname(key))), os.path.basename(key)) in names
+        if ok:
+            out.append(p["n"])
+    return out
 
 
 def progress(day: date):

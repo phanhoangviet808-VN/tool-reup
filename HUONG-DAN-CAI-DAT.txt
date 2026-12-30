@@ -14,7 +14,8 @@ A. KHÁC GÌ SO VỚI TOOL DỊCH CŨ
 - Phụ đề lấy sẵn trên YouTube: tiếng Nhật + tiếng Việt. Không có tiếng Việt thì dịch bằng Claude.
   YouTube hay CHẶN phụ đề Nhật loại "tự dịch" (lỗi 429 dù mạng bình thường) -> tool tự lấy phụ đề
   ngôn ngữ gốc rồi Claude dịch sang Nhật + Việt. Không có phụ đề nào thì AI nghe giọng (Whisper).
-- Khi xuất part, nung thêm DÒNG PHỤ ĐỀ TIẾNG NHẬT lên video (luôn căn giữa theo chiều ngang).
+- Khi xuất part, nung thêm được DÒNG PHỤ ĐỀ TIẾNG NHẬT lên video (luôn căn giữa theo chiều ngang).
+  Mặc định TẮT ở mọi video mới; video nào cần thì gạt công tắc trên thẻ "Phụ đề Nhật".
 - Che phụ đề có sẵn trong video gốc bằng khung làm mờ / hộp màu, chọn được lúc nào hiện.
 - Môi trường Python đặt ở  %LOCALAPPDATA%\Tool-reup\.venv  (ngoài OneDrive) nên thư mục tool
   có thể để trong OneDrive / có dấu tiếng Việt. File tạm nặng (giọng đọc, nhạc nền) ở %LOCALAPPDATA%\Tool-reup\cache.
@@ -113,6 +114,8 @@ PHÍM TẮT — bấm  ⌨ Phím tắt  (góc trên trang, hoặc link "⌨ đ�
 - Phím tắt lưu trong data\settings.json -> đóng gói kiểu 2 (chuyển sang máy của mình) thì giữ; kiểu 1 (gửi người khác) về mặc định.
 
 BƯỚC 4 — Xuất và lưu (giống hệt tool cũ)
+- Part đã đăng (đã ghi sổ hoặc đang chờ xác nhận) thì nút "Xuất part" tự bỏ qua, kể cả khi đổi zoom / màu / tiêu đề.
+  Đổi đoạn cắt thì vẫn xuất. Muốn xuất lại part đã đăng: bấm ↻ ở dòng part đó.
 - Bấm "Xuất part" -> các part xuất cùng lúc vào  Videos\Video-Nhat-reup\TikTok-part\<ngày-tháng>\
   Tên file = title1 đang chọn + số part. Phụ đề + hộp che được nung đúng thời điểm (đã khớp tốc độ 1.1x).
 - "➕ Cắt tiếp パート4–6" để cắt tiếp hôm sau, không làm lại bước 1.
