@@ -31,7 +31,7 @@ DEFAULT_CONFIG = {
         "quoc_gia": "JP",
         "cho_on_dinh_giay": 5,
         "cho_ket_noi_giay": 60,
-        "so_lan_reset_toi_da": 4,
+        "so_lan_reset_toi_da": 2,
     },
     "kiem_tra_mang_giay": 15,
     "phim_xong_kenh": "Ctrl+Alt+D",   # phím tắt toàn máy thay nút "Xong kênh này" (dùng được khi đang ở Firefox / thư mục)
