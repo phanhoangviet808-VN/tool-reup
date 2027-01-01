@@ -98,6 +98,10 @@ BƯỚC 3 — Chia part (giống hệt tool cũ)
     + Các đoạn gợi ý lồng vào nhau thì tool gộp thành 1 part (part đó có thể dài hơn mức tối đa).
     + Thẻ báo "Cần nghe lại" = phụ đề chỗ đó lệch giờ (vài chữ kéo nhiều giây, hoặc nhiều câu dồn 1 giây) -> nghe lại rồi chỉnh tay.
     + Công tắc trên cửa sổ chỉ ẩn / hiện gợi ý và dấu ✨, không xoá part.
+- CHỌN PART ĐỂ XUẤT: part nào có tick thì nút Xuất mới xuất, bỏ tick = để lần sau (khối trên timeline mờ đi). Tick ở cột đầu bảng
+  "Các part" hoặc ngay trên thẻ gợi ý. Nút "3 part tiếp" chọn 3 part chưa xuất kế tiếp -> mỗi ngày bấm 1 lần rồi Xuất.
+    + Gợi ý ra nhiều hơn 3 part thì tool chỉ chọn sẵn 3 part đầu. Part đã xuất / đã đăng tự bỏ qua và giữ nguyên số.
+    + Video còn part để lần sau: video gốc được giữ tới 30 ngày mới tự dọn.
 - title1, màu hộp, chữ trắng/đen, font, cỡ khung: như cũ.
 - Màu khung tiêu đề nhớ RIÊNG TỪNG KÊNH: đổi màu ở 1 video thì các video mới của kênh đó mở ra là màu ấy, không lẫn
   sang kênh khác. Video đã lưu / đã xuất trước đó giữ nguyên màu của nó. Kênh mới tinh thì dùng màu gần nhất.

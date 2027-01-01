@@ -784,14 +784,17 @@ def _own_download(job, path):
 
 def clean_plan():
     """(video gốc cần xoá [(job, [file])], bản xem nhẹ cần xoá [(job, file)]) — chỉ tính, chưa xoá. Gọi khi giữ lock."""
-    limit = time.time() - max(1, float(P.SETTINGS.get("clean_days") or 7)) * 86400
+    days = max(1, float(P.SETTINGS.get("clean_days") or 7))
+    limit, limit_later = time.time() - days * 86400, time.time() - max(days, 30) * 86400
     cand, src, px = {}, [], []
     for j in jobs.values():
         if _busy(j) or last_used(j) > limit:
             continue
         done = [p.get("finished") or p.get("created") or time.time() for p in j.get("parts") or [] if p["status"] == "done"]
         files = source_files(j)
-        if j["kind"] == "youtube" and done and max(done) < limit and files and all(_own_download(j, f) for f in files):
+        # còn part chọn "để lần sau" -> giữ video gốc tới 30 ngày để còn xuất tiếp
+        lim = limit_later if any(c.get("later") for c in j.get("tt_cuts") or []) else limit
+        if j["kind"] == "youtube" and done and max(done) < lim and last_used(j) < lim and files and all(_own_download(j, f) for f in files):
             cand[j["id"]] = files
         if j.get("proxy") and os.path.isfile(j["proxy"]):
             px.append((j, j["proxy"]))
