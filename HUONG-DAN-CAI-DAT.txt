@@ -101,6 +101,8 @@ BƯỚC 3 — Chia part (giống hệt tool cũ)
 - CHỌN PART ĐỂ XUẤT: part nào có tick thì nút Xuất mới xuất, bỏ tick = để lần sau (khối trên timeline mờ đi). Tick ngay ở cột
   độ dài part bên trái video, ở bảng "Các part" hoặc trên thẻ gợi ý. Nút "3 part tiếp" chọn 3 part chưa xuất kế tiếp -> mỗi ngày bấm 1 lần rồi Xuất.
     + Gợi ý ra nhiều hơn 3 part thì tool chỉ chọn sẵn 3 part đầu. Part đã xuất / đã đăng tự bỏ qua và giữ nguyên số.
+    + Số part tự dồn lại: chỉ part có tick mới chiếm số. Đã có part 1-3, tick 3 đoạn cuối (7, 8, 9) thì video ghi 4, 5, 6.
+      Cột bên trái video báo "7–9 → 4–6, bỏ qua 3 part". Part bỏ qua chưa có số, lần sau tick thì nhận số kế tiếp.
     + Video còn part để lần sau: video gốc được giữ tới 30 ngày mới tự dọn.
 - title1, màu hộp, chữ trắng/đen, font, cỡ khung: như cũ.
 - Màu khung tiêu đề nhớ RIÊNG TỪNG KÊNH: đổi màu ở 1 video thì các video mới của kênh đó mở ra là màu ấy, không lẫn

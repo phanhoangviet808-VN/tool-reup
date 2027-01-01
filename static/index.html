@@ -183,6 +183,9 @@ body.dang #quitBtn { margin-left: auto; }
   .ln input, .ln i { width: 18px; height: 18px; margin: 0; flex: none; } .ln input { accent-color: var(--accent); cursor: pointer; }
   .lens .lq { display: flex; gap: 4px; flex: none; } .lens .lq button { flex: 1; --c: var(--border); border-left-width: 1px; font-size: 11.5px; font-weight: 600; padding: 4px 3px; text-align: center; }
   .lens .lq button:hover { --c: var(--accent); }
+  /* số part bị rút lại + số part bỏ qua */
+  .lr { flex: none; font-size: 12px; line-height: 1.45; text-align: center; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 3px 4px; color: var(--muted); }
+  .lr b { display: block; color: var(--text); font-size: 13px; }
   .lens button.cur { background: color-mix(in srgb, var(--c) 45%, var(--panel)); box-shadow: 0 0 0 1px #fff; }
   .lens button.old { --c: var(--off); font-weight: 400; }
   @media (min-width: 1880px) {
@@ -876,6 +879,9 @@ const cutOut = c => ({ start: c.start, end: c.end, ...(c.clips ? { clips: c.clip
 // khúc chính = khúc dài nhất. Số part xếp theo khúc chính: part có khúc bối cảnh ở xa phía trước không chen số vào giữa các part khác
 const SENT = ["done", "queued", "rendering"];   // part đã xuất / đang xuất
 const mainClip = c => clipsOf(c).reduce((m, x) => x[1] - x[0] > m[1] - m[0] ? x : m);
+// [4,5,6,9] -> "4–6, 9"
+const numList = ns => { const g = []; [...ns].sort((a, b) => a - b).forEach(n => { const l = g[g.length - 1]; if (l && n === l[1] + 1) l[1] = n; else g.push([n, n]); });
+  return g.map(([a, b]) => a === b ? a : b === a + 1 ? `${a}, ${b}` : `${a}–${b}`).join(", "); };
 const byMain = (a, b) => mainClip(a)[0] - mainClip(b)[0] || a.start - b.start;
 const PICK = 3;   // mỗi ngày đăng 3 part: gợi ý nhiều hơn thì chỉ chọn sẵn 3 part đầu
 /* Đoạn GỢI Ý lồng vào nhau (1 đoạn nằm lọt trong / nằm giữa 2 khúc của đoạn kia) -> gộp hết vào đoạn bao nó, thành 1 part.
@@ -1481,18 +1487,26 @@ class TikTok {
   first() { return Math.max(1, parseInt(this.el.first.value) || 1); }
   // số của từng part trong bảng. Part đã gửi xuất khoá số (c.n): xoá / thêm part khác không làm nó đổi số rồi bị xuất trùng.
   // Part chưa xuất đánh số lần lượt từ "Số bắt đầu", nhảy qua số đã dùng. extra = thêm số cho các part sắp cắt.
-  nums(extra = 0) {
+  // Chỉ part ĐƯỢC CHỌN mới chiếm số (đã có 1–3, chọn 3 đoạn cuối thì ra 4–6, video đăng lên không hụt số); part để lần sau
+  // xếp số tạm sau cùng, không hiện ra. all = true: số lúc chưa bỏ qua part nào, để báo "7–9 → 4–6".
+  nums(extra = 0, all = false) {
     const used = new Set(this.cuts.map(c => c.n).filter(Boolean));
     if (!this.reuse) this.parts.forEach(p => { if (SENT.includes(p.status)) used.add(p.n); });
     let n = this.first() - 1; const next = () => { do n++; while (used.has(n)); return n; };
-    const out = this.cuts.map(c => c.n || next()); while (extra-- > 0) out.push(next());
-    return out;
+    const out = this.cuts.map(c => c.n || (all || !c.later ? next() : 0)), more = []; while (extra-- > 0) more.push(next());
+    return [...out.map(x => x || next()), ...more];
   }
   num(c) { return c.n || this.nums()[this.cuts.indexOf(c)]; }
+  pn(c) { return this.waits(c) ? "Part để lần sau" : `パート${this.num(c)}`; }
+  // part đang chọn để xuất: số lúc chưa bỏ qua part nào -> số thật sẽ ghi lên video
+  shift() {
+    const old = this.nums(0, true), now = this.nums(), ix = this.cuts.map((c, i) => i).filter(i => this.pending(this.cuts[i]) && !this.cuts[i].later);
+    return { from: numList(ix.map(i => old[i])), to: numList(ix.map(i => now[i])), skip: this.cuts.filter(c => this.waits(c)).length };
+  }
   // ----- chọn part để xuất: c.later = để lần sau -----
   pending(c) { const p = this.partFor(c); return !this.settled(c) && !(p && ["queued", "rendering"].includes(p.status)); }
   waits(c) { return !!c.later && this.pending(c); }
-  pickBox(c) { return this.pending(c) ? `<input type="checkbox" class="pick" ${c.later ? "" : "checked"} title="Có tick: bấm Xuất là xuất part này. Bỏ tick: để lần sau" aria-label="Chọn xuất パート${this.num(c)}">` : ""; }
+  pickBox(c) { return this.pending(c) ? `<input type="checkbox" class="pick" ${c.later ? "" : "checked"} title="Có tick: bấm Xuất là xuất part này. Bỏ tick: để lần sau" aria-label="Chọn xuất part từ ${fmtC(c.start)}">` : ""; }
   setPick(c, on) { if (on) delete c.later; else c.later = true; this.changed(); }
   pickMany(k) { this.cuts.filter(c => this.pending(c)).forEach((c, i) => { if (i < k) delete c.later; else c.later = true; }); this.changed(); }
   // màu theo phím 1/2/3 của lượt đang cắt (đỏ = phím 1, xanh = phím 2, vàng = phím 3)
@@ -1532,7 +1546,7 @@ class TikTok {
       else { this.cur = { start: Math.max(0, t - (def || 30)), end: t }; this.cuts.push(this.cur); msg = `part mới tới ${fmtC(t)}`; }
     }
     this.changed();
-    return `パート${this.num(this.cur)}: ${msg}`;
+    return `${this.pn(this.cur)}: ${msg}`;
   }
   // dời điểm đầu của part tới t. Part nhiều khúc: bỏ phần nằm trước t, khúc sớm nhất còn lại bắt đầu đúng ở t, các khúc khác giữ nguyên
   setStart(c, t) {
@@ -1549,9 +1563,9 @@ class TikTok {
     const c = this.cur && this.cuts.includes(this.cur) ? this.cur : null;
     if (!c) return "Chưa chọn part nào để xoá";
     if (c.clips && c.clips[this.selClip]) { const k = this.selClip + 1; this.delClip(this.selClip); return `🗑 Đã bỏ khúc ${k} (Ctrl+Z để lấy lại)`; }
-    const n = this.num(c);
+    const n = this.pn(c);
     this.cuts = this.cuts.filter(x => x !== c); this.cur = null; this.selClip = -1; this.changed();
-    return `🗑 Đã xoá パート${n} (Ctrl+Z để lấy lại)`;
+    return `🗑 Đã xoá ${n} (Ctrl+Z để lấy lại)`;
   }
   // Esc: bỏ chọn khúc, rồi bỏ chọn part -> phím [ lại tạo part mới
   deselect() {
@@ -1568,7 +1582,7 @@ class TikTok {
     let c = this.cuts[this.bank + k - 1];
     if (!c) { c = { start: shift ? Math.max(0, t - (this.defLen() || 30)) : t, end: shift ? t : t + (this.defLen() || null) };
       this.cuts.push(c); }
-    else if (shift) { if (t > c.start) c.end = t; else this.say(`Điểm cuối phải sau điểm đầu của パート${this.num(c)}.`); }
+    else if (shift) { if (t > c.start) c.end = t; else this.say(`Điểm cuối phải sau điểm đầu của ${this.pn(c)}.`); }
     else { const len = c.end != null ? c.end - c.start : this.defLen(); c.start = t; c.end = len ? t + len : null; }
     this.cur = c; this.changed();
     this.preview(t);   // ảnh xem trước giữ đúng chỗ vừa bấm phím (không nhảy về đầu part)
@@ -1813,7 +1827,7 @@ class TikTok {
     }, 350);
   }
 
-  partFor(c) { return this.parts.find(p => p.n === this.num(c)); }
+  partFor(c) { return c.later && !c.n ? undefined : this.parts.find(p => p.n === this.num(c)); }
   // part đã xuất có đúng đoạn này không (chưa xét title1, kiểu chữ, zoom…)
   sameCut(c, p) { return p && p.status === "done" && Math.abs(p.start - c.start) < 0.05 && Math.abs(p.end - c.end) < 0.05 &&
     sameObj(p.clips || null, effClipsOut(c, this.removed)); }
@@ -1849,7 +1863,7 @@ class TikTok {
     } else {
       this.el.body.innerHTML = ico(this.cuts.map((c, i) => `<tr data-i="${i}" class="${c === this.cur ? "cur" : ""} ${this.waits(c) ? "later" : ""}" style="--c:${this.color(c)}">
         <td data-pk="${i}">${this.pickBox(c)}</td>
-        <td class="pn" title="Bấm để chọn part này và phát từ đầu đoạn"><span class="pill">パート${this.num(c)}</span>${this.spark(c) ? ` <span title="Part do gợi ý đoạn hay tạo">✨</span>` : ""}</td>
+        <td class="pn" title="Bấm để chọn part này và phát từ đầu đoạn"><span class="pill">${this.waits(c) ? "bỏ qua" : "パート" + this.num(c)}</span>${this.spark(c) ? ` <span title="Part do gợi ý đoạn hay tạo">✨</span>` : ""}</td>
         <td><input type="text" data-i="${i}" data-k="start" value="${fmtC(c.start)}"></td>
         <td><input type="text" data-i="${i}" data-k="end" value="${fmtC(c.end)}" placeholder="Shift+${i + 1}"></td>
         <td class="len"></td>
@@ -1862,7 +1876,7 @@ class TikTok {
   }
 
   // phần đã xuất ở lượt trước (vd part 1–3 hôm qua) — hiện xám trên timeline và liệt kê ở đây
-  history() { const ns = new Set(this.cuts.map(c => this.num(c))); return this.parts.filter(p => p.status === "done" && !ns.has(p.n)); }
+  history() { const ns = new Set(this.cuts.filter(c => c.n || !c.later).map(c => this.num(c))); return this.parts.filter(p => p.status === "done" && !ns.has(p.n)); }
 
   // cập nhật độ dài, cảnh báo, nút Xuất (không vẽ lại ô đang gõ)
   renderInfo() {
@@ -1875,17 +1889,18 @@ class TikTok {
       const inp = rows[i] && rows[i].querySelectorAll("input[data-k]");
       if (inp && document.activeElement !== inp[0] && document.activeElement !== inp[1]) { inp[0].value = fmtC(c.start); inp[1].value = fmtC(c.end); } });
     const warns = [], dlen = this.job && this.job.duration;
-    this.cuts.forEach((c, i) => { const n = this.num(c);
-      if (c.end == null) warns.push(`パート${n}: chưa có điểm cuối.`);
-      else if (c.end <= c.start) warns.push(`パート${n}: điểm cuối phải sau điểm đầu.`);
-      if (dlen && c.end > dlen + 0.5) warns.push(`パート${n}: vượt quá độ dài video (${fmt(dlen)}) — sẽ cắt tới hết video.`);
+    this.cuts.forEach((c, i) => { const n = this.pn(c);
+      if (c.end == null) warns.push(`${n}: chưa có điểm cuối.`);
+      else if (c.end <= c.start) warns.push(`${n}: điểm cuối phải sau điểm đầu.`);
+      if (dlen && c.end > dlen + 0.5) warns.push(`${n}: vượt quá độ dài video (${fmt(dlen)}) — sẽ cắt tới hết video.`);
       if (c.end != null) for (const d of this.cuts.slice(i + 1)) { const o = d.end != null ? overlapOf(c, d) : 0;
-        if (o > 0.05) warns.push(`パート${n} và パート${this.num(d)} chồng lên nhau ${dur(o)}.`); } });
+        if (o > 0.05) warns.push(`${n} và ${this.pn(d)} chồng lên nhau ${dur(o)}.`); } });
     setT(this.el.warns, [this.msg, ...warns].filter(Boolean).join("\n"));
     const ready = this.cuts.filter(c => c.end != null && c.end > c.start);
     const busy = c => { const p = this.partFor(c); return p && ["queued", "rendering"].includes(p.status); };
     const wait = this.cuts.filter(c => this.waits(c)).length, todo = ready.filter(c => !c.later && !this.settled(c) && !busy(c)), skip = ready.filter(c => this.settled(c) && !this.upToDate(c, this.partFor(c))).length;
     this.el.go.disabled = !todo.length || !this.hasFile();
+    const sf = this.shift();
     this.el.go.textContent = todo.length ? `Xuất ${todo.length} part` : "Xuất part";
     // lượt đang cắt đã có part -> cho cắt tiếp 3 part kế (không cần xuất trước)
     this.el.next.hidden = this.cuts.length <= this.bank; setT(this.el.next, this.nextLabel());
@@ -1897,7 +1912,7 @@ class TikTok {
     setT(this.el.note, !j ? "" : !this.hasFile()
       ? (j.dl_status === "downloading" ? `Chờ tải video xong (${Math.round(j.dl_progress || 0)}%) mới xuất được.`
         : j.dl_status === "error" ? "Tải video lỗi — bấm 📎 Gắn file video nếu bạn đã tải bằng cách khác." : "Cần có file video trên máy mới xuất được.")
-      : (todo.length ? `Tổng ${dur(todo.reduce((a, c) => a + clen(c, rm) / SPEED, 0))} sau 1.1x` : "")
+      : (todo.length ? `Tổng ${dur(todo.reduce((a, c) => a + clen(c, rm) / SPEED, 0))} sau 1.1x${sf.skip && sf.to ? ` · ra パート${sf.to}` : ""}` : "")
         + (wait ? `${todo.length ? " · " : ""}${wait} part để lần sau` : "") + (skip ? ` · bỏ qua ${skip} part đã đăng (bấm ↻ nếu muốn xuất lại)` : ""));
     this.cuts.forEach((c, i) => { const td = this.el.body.querySelector(`[data-pk="${i}"]`), h = this.pickBox(c); if (td && td._h !== h) { td.innerHTML = td._h = h; td.parentNode.classList.toggle("later", this.waits(c)); } });
     this.el.pkq.hidden = this.cuts.filter(c => this.pending(c)).length < 2;
@@ -1942,19 +1957,21 @@ class TikTok {
   doneLen(p) { return dur(clen(p) / SPEED); }   // part đã xuất lượt trước (các đoạn lưu trong part đã trừ sẵn khúc cắt bỏ)
   // cột bên trái video: "1. 56s", "2. 1p45s"… cho mọi part của video này
   renderLens() {
-    const all = [...this.history().map(p => ({ n: p.n, t: p.start, s: this.doneLen(p) })),
-      ...this.cuts.map((c, i) => ({ n: this.num(c), t: c.start, s: this.realLen(c), c, i }))].sort((a, b) => a.n - b.n);
+    const all = [...this.history().sort((a, b) => a.n - b.n).map(p => ({ n: p.n, t: p.start, s: this.doneLen(p) })),
+      ...this.cuts.map((c, i) => ({ n: this.num(c), t: c.start, s: this.realLen(c), c, i }))];   // đã xuất trước đó rồi tới các part đang có theo thời gian: tick không làm dòng nhảy chỗ
     const pend = this.cuts.filter(c => this.pending(c)).length;
+    const sf = this.shift();
     const html = (pend > 1 ? `<div class="lq"><button data-pq="3" title="Chọn xuất 3 part chưa xuất đầu tiên, các part sau để lần sau">3 tiếp</button><button data-pq="all" title="Chọn xuất mọi part chưa xuất">Tất cả</button></div>` : "")
-      + all.map(x => `<div class="ln">${!pend ? "" : x.c && this.pending(x.c) ? `<input type="checkbox" class="lpk" data-i="${x.i}" ${x.c.later ? "" : "checked"} title="Có tick: bấm Xuất là xuất part này. Bỏ tick: để lần sau" aria-label="Chọn xuất パート${x.n}">` : "<i></i>"}<button ${x.c ? `data-i="${x.i}" class="${x.c === this.cur ? "cur" : ""} ${this.waits(x.c) ? "later" : ""}" style="--c:${this.color(x.c)}"` : `class="old"`} data-t="${x.t}"
-      title="パート${x.n}${x.c ? "" : " (đã xuất trước đó)"}: độ dài thật khi xuất, đã trừ đoạn cắt bỏ, tốc độ 1.1x · bấm để tới đầu part">${x.n}. ${x.s}</button></div>`).join("");
+      + (sf.skip ? `<div class="lr" title="Chỉ part có tick mới chiếm số, nên số part đăng lên luôn liền nhau. Part bỏ qua để lần sau, lúc đó mới có số">${sf.to ? `<b>${sf.from === sf.to ? "Xuất " + sf.to : `${sf.from} → ${sf.to}`}</b>` : ""}bỏ qua ${sf.skip} part</div>` : "")
+      + all.map(x => `<div class="ln">${!pend ? "" : x.c && this.pending(x.c) ? `<input type="checkbox" class="lpk" data-i="${x.i}" ${x.c.later ? "" : "checked"} title="Có tick: bấm Xuất là xuất part này. Bỏ tick: để lần sau" aria-label="Chọn xuất part từ ${fmtC(x.t)}">` : "<i></i>"}<button ${x.c ? `data-i="${x.i}" class="${x.c === this.cur ? "cur" : ""} ${this.waits(x.c) ? "later" : ""}" style="--c:${this.color(x.c)}"` : `class="old"`} data-t="${x.t}"
+      title="${x.c ? this.pn(x.c) : `パート${x.n} (đã xuất trước đó)`}: độ dài thật khi xuất, đã trừ đoạn cắt bỏ, tốc độ 1.1x · bấm để tới đầu part">${x.c && this.waits(x.c) ? "–" : x.n + "."} ${x.s}</button></div>`).join("");
     this.el.lens.hidden = !all.length;
     if (html !== this._lensHtml) this.el.lens.innerHTML = this._lensHtml = html;
   }
   // chữ trên khối timeline: khối rộng thì đủ tên, hẹp dần thì chỉ còn thời gian, quá hẹp thì để trống (phóng to timeline sẽ thấy)
   segText(n, s, w) {
     const px = t => [...t].reduce((a, ch) => a + (ch > "\u3000" ? 11 : 6.6), 4);
-    return [`パート${n} · ${s}`, `${n}. ${s}`, s].find(t => px(t) <= w) || "";
+    return [...(n ? [`パート${n} · ${s}`, `${n}. ${s}`] : [`bỏ qua · ${s}`]), s].find(t => px(t) <= w) || "";
   }
 
   /* ----- cắt ghép trong 1 part (như CapCut) ----- */
@@ -1968,7 +1985,7 @@ class TikTok {
     if (k >= n) this.selClip = n - 1;
     const hk = id => hotkeys[id] ? ` (${keyName(hotkeys[id])})` : "";
     bar.style.setProperty("--c", this.color(c));
-    bar.innerHTML = ico(`<span class="lbl">パート${this.num(c)} · ${n} đoạn${n > 1 ? " · kéo thả để đổi thứ tự" : ""}:</span>` +
+    bar.innerHTML = ico(`<span class="lbl">${this.pn(c)} · ${n} đoạn${n > 1 ? " · kéo thả để đổi thứ tự" : ""}:</span>` +
       cl.map(([a, b], i) => `<span class="clip ${i === this.selClip ? "sel" : ""}" data-k="${i}" draggable="true"
         title="Đoạn ${i + 1}: ${fmtC(a)} → ${fmtC(b)} — bấm để chọn, kéo để đổi chỗ">${i + 1}. ${fmtC(a)}–${fmtC(b)}</span>`).join("") +
       `<button class="cbt" data-ca="split" title="Tách đoạn tại chỗ đang xem${hk("split")}">✂ Tách tại đây${hk("split")}</button>
@@ -1983,7 +2000,7 @@ class TikTok {
     if (a === "del") return this.delClip(this.selClip);
     if (a === "left") return this.moveClip(this.selClip, this.selClip - 1);
     if (a === "right") return this.moveClip(this.selClip, this.selClip + 1);
-    if (a === "merge") { delete c.clips; this.selClip = -1; this.changed(); this.say(`パート${this.num(c)}: đã gộp lại thành 1 đoạn liền`); }
+    if (a === "merge") { delete c.clips; this.selClip = -1; this.changed(); this.say(`${this.pn(c)}: đã gộp lại thành 1 đoạn liền`); }
   }
   // ✂ tách đoạn tại giây t (part chứa t; ưu tiên part đang chọn)
   splitAt(t) {
@@ -1995,7 +2012,7 @@ class TikTok {
     if (k < 0) { this.say(`Chỗ ${fmtC(t)} nằm trong khúc đã bỏ / quá sát mép đoạn — không tách được`); return false; }
     cl.splice(k, 1, [cl[k][0], t], [t, cl[k][1]]);
     c.clips = cl; this.cur = c; this.selClip = k + 1; this._keepSel = true;
-    this.changed(); this.say(`パート${this.num(c)}: đã tách tại ${fmtC(t)} → ${cl.length} đoạn (chọn đoạn rồi 🗑 Bỏ / ◀ ▶ đổi thứ tự)`);
+    this.changed(); this.say(`${this.pn(c)}: đã tách tại ${fmtC(t)} → ${cl.length} đoạn (chọn đoạn rồi 🗑 Bỏ / ◀ ▶ đổi thứ tự)`);
     return true;
   }
   delClip(k) {
@@ -2003,7 +2020,7 @@ class TikTok {
     if (c.clips.length < 2) { this.say("Part phải còn ít nhất 1 đoạn"); return; }
     const [a, b] = c.clips[k];
     c.clips = c.clips.filter((_, i) => i !== k); this.selClip = Math.min(k, c.clips.length - 1);
-    this.changed(); this.say(`パート${this.num(c)}: đã bỏ đoạn ${fmtC(a)}–${fmtC(b)} (phụ đề đoạn đó mất theo) · Ctrl+Z để lấy lại`);
+    this.changed(); this.say(`${this.pn(c)}: đã bỏ đoạn ${fmtC(a)}–${fmtC(b)} (phụ đề đoạn đó mất theo) · Ctrl+Z để lấy lại`);
   }
   moveClip(from, to) {
     const c = this.cur; if (!c || !c.clips || from === to || to < 0 || to >= c.clips.length) return;
@@ -2082,14 +2099,14 @@ class TikTok {
       // khúc đã bỏ trong part: gạch chéo xám; nhiều đoạn: số thứ tự PHÁT của từng đoạn (đổi thứ tự thì thấy ngay)
       const gs = gapsOf(c, this.removed), thru = ([a, b]) => this.cuts.some(d => d !== c && d.end != null && d.start < b && d.end > a), far = !!c.clips && gs.some(thru);
       const main = far ? mainClip(c) : null;   // tên part nằm ở khúc chính, khúc còn lại chỉ ghi số part
-      const gaps = (far ? c.clips.map(([a, b]) => `<u class="pc" style="left:${(a - c.start) * pps}px;width:${Math.max(3, (b - a) * pps)}px">${a === main[0] ? "" : `<s>${this.num(c)}</s>`}</u>`).join("") : "") + gs.map(([a, b]) => `<b class="gap ${far && thru([a, b]) ? "thru" : ""}" style="left:${(a - c.start) * pps}px;width:${Math.max(2, (b - a) * pps)}px"
+      const gaps = (far ? c.clips.map(([a, b]) => `<u class="pc" style="left:${(a - c.start) * pps}px;width:${Math.max(3, (b - a) * pps)}px">${a === main[0] ? "" : `<s>${this.waits(c) ? "–" : this.num(c)}</s>`}</u>`).join("") : "") + gs.map(([a, b]) => `<b class="gap ${far && thru([a, b]) ? "thru" : ""}" style="left:${(a - c.start) * pps}px;width:${Math.max(2, (b - a) * pps)}px"
         title="Đã bỏ ${fmtC(a)} → ${fmtC(b)}"></b>`).join("");
       const ords = c.clips && !far ? c.clips.map(([a, b], k) => `<em class="ord ${c === this.cur && k === this.selClip ? "sel" : ""}"
         style="left:${(a - c.start) * pps + 2}px">${k + 1}</em>`).join("") : "";
       return `<div class="seg ${c === this.cur ? "cur" : ""} ${far ? "far" : ""} ${this.waits(c) ? "later" : ""}" data-i="${i}" style="left:${c.start * pps}px;width:${Math.max(6, (end - c.start) * pps)}px;--c:${this.color(c)}"
-        title="パート${this.num(c)}: ${fmtC(c.start)} → ${fmtC(c.end)} ${this.waits(c) ? " · để lần sau" : ""} · kéo giữa để dời, kéo 2 mép để chỉnh">
+        title="${this.pn(c)}: ${fmtC(c.start)} → ${fmtC(c.end)} · kéo giữa để dời, kéo 2 mép để chỉnh">
         ${gaps}${ords}<i class="h l" data-h="start"></i>${this.spark(c) ? `<em class="spk">✨</em>` : ""}<span ${far ? `style="position:absolute;left:${(main[0] - c.start) * pps + 10}px"` : ""}>${
-          this.segText(this.num(c), this.realLen(c), (far ? main[1] - main[0] : end - c.start) * pps)}</span><i class="h r" data-h="end"></i></div>`; }).join("") + rms;
+          this.segText(this.waits(c) ? 0 : this.num(c), this.realLen(c), (far ? main[1] - main[0] : end - c.start) * pps)}</span><i class="h r" data-h="end"></i></div>`; }).join("") + rms;
     const cb = this.el.tl.querySelector(".rmbtn");
     if (cb) { cb.classList.toggle("on", this.rmA != null);
       setT(cb, this.rmA != null ? "✂ Kết thúc cắt bỏ tại đây" : "✂ Cắt bỏ đoạn");
@@ -2273,7 +2290,7 @@ class TikTok {
     const old = has ? this.history() : [];
     const card = it => { const c = this.hayCut(it), p = !c && old.find(x => this.hayIds(it).includes(x.hl)), cl = c ? clipsOf(c) : p ? clipsOf(p) : it.clips, op = this._hayOpen === it.id, od = odd(cl);
       return `<div class="fdc ${c && c === this.cur ? "cur" : ""} ${c ? "" : "gone"}" data-id="${it.id}" style="${c ? `--pc:${this.color(c)}` : ""}">
-        <div class="r1"><b>${c ? "パート" + this.num(c) : p ? `パート${p.n} · đã xuất` : "Chưa đặt"}</b><span>${rng(cl)}</span><em title="Điểm hay Claude chấm">${it.score}/10</em></div>
+        <div class="r1"><b>${c ? (this.waits(c) ? "Bỏ qua" : "パート" + this.num(c)) : p ? `パート${p.n} · đã xuất` : "Chưa đặt"}</b><span>${rng(cl)}</span><em title="Điểm hay Claude chấm">${it.score}/10</em></div>
         ${c && this.pending(c) ? `<label class="fdpk" title="Có tick: bấm Xuất là xuất part này. Bỏ tick: để lần sau"><input type="checkbox" ${c.later ? "" : "checked"}>${c.later ? "Để lần sau" : "Xuất part này"}</label>` : c && !p ? `<span style="font-size:13px;color:var(--muted)">${this.settled(c) ? "Đã xuất" : "Đang xuất"}</span>` : ""}
         <div>${esc(it.what)}</div>${od.length ? `<div class="lis">⚠ Cần nghe lại: phụ đề ${od.map(([a, b]) => `${fmt(a)}–${fmt(b)}`).join(", ")} có thể lệch giờ</div>` : ""}
         ${op ? `<div class="fdx">${it.sub ? `<div><b>Gồm cả</b>${it.sub.map(esc).join("<br>")}</div>` : ""}<div><b>Vì sao hay</b>${esc(it.why)}</div>${it.ja ? `<div><b>Câu đắt nhất</b><span class="ja">${esc(it.ja)}</span>${esc(it.vi)}</div>` : ""}
