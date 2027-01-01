@@ -295,11 +295,14 @@ body.dang #quitBtn { margin-left: auto; }
   .seg .ord.sel { background: #facc15; }
   .seg .spk { position: absolute; right: 9px; top: 0; font: normal 11px/13px "Segoe UI Emoji", sans-serif; pointer-events: none; z-index: 1; }   /* ✨ part do gợi ý đoạn hay tạo */
   /* part ghép khúc ở xa: các khúc là khối riêng, khoảng giữa chỉ là nét đứt để part khác nằm ở đó vẫn thấy và bấm được */
-  .seg.far, .seg.far.cur { background: none; border-color: transparent; box-shadow: none; pointer-events: none; }
+  .seg.far, .seg.far.cur { background: none; border-color: transparent; box-shadow: none; pointer-events: none; overflow: visible; }
+  .seg .pc s { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 700 11px/1 "Segoe UI", sans-serif; text-decoration: none;
+    color: #fff; text-shadow: 0 0 3px #000, 0 1px 2px #000; pointer-events: none; }
+  .seg.far .h { z-index: 2; background: none; } .seg.far .h:hover { background: rgba(255,255,255,.6); }
   .seg .pc { position: absolute; top: 0; bottom: 0; border-radius: 5px; border: 1px solid var(--c); background: color-mix(in srgb, var(--c) 55%, transparent); pointer-events: auto; }
   .seg.far.cur .pc { background: color-mix(in srgb, var(--c) 80%, transparent); box-shadow: inset 0 0 0 2px #fff; }
   .seg.far .h { pointer-events: auto; }
-  .seg .gap.thru { top: 14px; bottom: auto; height: 0; border-top: 2px dashed var(--c); background: none; }
+  .seg .gap.thru { top: 30px; bottom: auto; height: 0; border-top: 2px dashed var(--c); background: none; }
   /* đoạn cắt bỏ hẳn khỏi video: gạch đỏ phủ cả chiều cao timeline; chỉ mép và × bấm được (còn lại bấm xuyên để tua / kéo part) */
   .rmseg { position: absolute; top: 0; bottom: 0; z-index: 3; pointer-events: none; border-left: 2px solid #ef4444; border-right: 2px solid #ef4444;
     background: repeating-linear-gradient(135deg, rgba(239,68,68,.55) 0 6px, rgba(20,22,28,.75) 6px 12px); }
@@ -855,6 +858,9 @@ function syncClips(c) {
   c._s = c.start; c._e = c.end;
 }
 const cutOut = c => ({ start: c.start, end: c.end, ...(c.clips ? { clips: c.clips.map(x => [...x]) } : {}), ...(c.hl ? { hl: c.hl } : {}) });   // hl = thẻ gợi ý đoạn hay tạo ra part này
+// khúc chính = khúc dài nhất. Số part xếp theo khúc chính: part có khúc bối cảnh ở xa phía trước không chen số vào giữa các part khác
+const mainClip = c => clipsOf(c).reduce((m, x) => x[1] - x[0] > m[1] - m[0] ? x : m);
+const byMain = (a, b) => mainClip(a)[0] - mainClip(b)[0] || a.start - b.start;
 const inClips = (c, t) => c.end != null && clipsOf(c).some(([a, b]) => t >= a - 0.05 && t < b);   // giây t có thật sự nằm trong part không (không tính khúc đã bỏ ở giữa)
 // 2 part dùng chung bao nhiêu giây video (part ghép khúc ở xa chỉ tính các khúc của nó)
 const overlapOf = (c, d) => clipsOf(c).reduce((s, [a, b]) => s + clipsOf(d).reduce((u, [x, y]) => u + Math.max(0, Math.min(b, y) - Math.max(a, x)), 0), 0);
@@ -1320,6 +1326,7 @@ class TikTok {
     if (this.el.side.hidden) { this.el.side.hidden = false; let m = 0; try { m = +localStorage.getItem("tt-mini"); } catch {} this.setMini(!!m); }
     this._pvAt = null; this._pvUrl = null;
     this.cuts = (job.tt_cuts || []).map(c => { const x = cutOut(c); syncClips(x); return x; });
+    if (!(job.parts || []).length) this.cuts.sort(byMain);   // chưa xuất part nào -> xếp lại số theo khúc chính
     this.removed = normRm(job.removed); this.rmA = null;   // các đoạn cắt bỏ hẳn khỏi video gốc
     this.selClip = -1;
     this.cur = this.cuts[this.cuts.length - 1] || null;
@@ -1508,7 +1515,7 @@ class TikTok {
     this.msg = ""; this._pvAt = null;   // vừa sửa part -> ảnh xem trước hiện part đang chọn
     this.cuts.forEach(syncClips);       // đầu / cuối part đổi -> các đoạn (cắt ghép) đổi theo
     this.bank = Math.max(0, Math.min(this.bank, this.cuts.length));   // xoá bớt đoạn -> lượt không vượt quá danh sách
-    if (rerender) { this.cuts.sort((a, b) => a.start - b.start); this.render(); } else this.renderInfo();
+    if (rerender) { this.cuts.sort(byMain); this.render(); } else this.renderInfo();
     this.paintLines(); this.save(); this.preview(); this.drawTimeline();
   }
 
@@ -2001,10 +2008,10 @@ class TikTok {
     this.el.segs.innerHTML = cvs + hist + this.cuts.map((c, i) => { const end = c.end ?? c.start + 1;
       // khúc đã bỏ trong part: gạch chéo xám; nhiều đoạn: số thứ tự PHÁT của từng đoạn (đổi thứ tự thì thấy ngay)
       const gs = gapsOf(c, this.removed), thru = ([a, b]) => this.cuts.some(d => d !== c && d.end != null && d.start < b && d.end > a), far = !!c.clips && gs.some(thru);
-      const main = far ? clipsOf(c).reduce((m, x) => x[1] - x[0] > m[1] - m[0] ? x : m) : null;   // tên part nằm ở khúc dài nhất
-      const gaps = (far ? c.clips.map(([a, b]) => `<u class="pc" style="left:${(a - c.start) * pps}px;width:${Math.max(3, (b - a) * pps)}px"></u>`).join("") : "") + gs.map(([a, b]) => `<b class="gap ${far && thru([a, b]) ? "thru" : ""}" style="left:${(a - c.start) * pps}px;width:${Math.max(2, (b - a) * pps)}px"
+      const main = far ? mainClip(c) : null;   // tên part nằm ở khúc chính, khúc còn lại chỉ ghi số part
+      const gaps = (far ? c.clips.map(([a, b]) => `<u class="pc" style="left:${(a - c.start) * pps}px;width:${Math.max(3, (b - a) * pps)}px">${a === main[0] ? "" : `<s>${this.num(c)}</s>`}</u>`).join("") : "") + gs.map(([a, b]) => `<b class="gap ${far && thru([a, b]) ? "thru" : ""}" style="left:${(a - c.start) * pps}px;width:${Math.max(2, (b - a) * pps)}px"
         title="Đã bỏ ${fmtC(a)} → ${fmtC(b)}"></b>`).join("");
-      const ords = c.clips ? c.clips.map(([a, b], k) => `<em class="ord ${c === this.cur && k === this.selClip ? "sel" : ""}"
+      const ords = c.clips && !far ? c.clips.map(([a, b], k) => `<em class="ord ${c === this.cur && k === this.selClip ? "sel" : ""}"
         style="left:${(a - c.start) * pps + 2}px">${k + 1}</em>`).join("") : "";
       return `<div class="seg ${c === this.cur ? "cur" : ""} ${far ? "far" : ""}" data-i="${i}" style="left:${c.start * pps}px;width:${Math.max(6, (end - c.start) * pps)}px;--c:${this.color(c)}"
         title="パート${this.num(c)}: ${fmtC(c.start)} → ${fmtC(c.end)} · kéo giữa để dời, kéo 2 mép để chỉnh">
@@ -2197,7 +2204,7 @@ class TikTok {
     const html = !h ? "" : (h.sum.length ? `<ul class="fdsum">${h.sum.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : "")
       + (h.odd.length ? `<div class="fdodd">⚠ Phụ đề có chỗ lệch giờ, bấm để nghe lại: ${h.odd.map(([a, b]) => `<a data-t="${a}">${fmt(a)}–${fmt(b)}</a>`).join(", ")}</div>` : "")
       + (has ? (h.items.length > 1 && !h.items.some(it => this.hayCut(it.id) || old.some(x => x.hl === it.id)) ? `<button class="tbtn mini fdall" style="margin-top:12px">＋ Đặt cả ${h.items.length} đoạn lên timeline</button>` : "")
-        + `<div class="fdlist">${h.items.map(card).join("")}</div>` : `<div class="fdmsg">Không thấy đoạn nào đủ hay trong video này.</div>`);
+        + `<div class="fdlist">${[...h.items].sort((a, b) => byMain(this.hayCut(a.id) || a, this.hayCut(b.id) || b)).map(card).join("")}</div>` : `<div class="fdmsg">Không thấy đoạn nào đủ hay trong video này.</div>`);
     if (html !== this._hayHtml) { const y = el.fd.scrollTop; el.fdres.innerHTML = ico(this._hayHtml = html); el.fd.scrollTop = y; this.winPos.show(); }
     el.fdres.hidden = !html;
     // chọn part trên timeline -> cuộn tới thẻ của part đó (chỉ cuộn trong cửa sổ)
