@@ -178,6 +178,11 @@ body.dang #quitBtn { margin-left: auto; }
   .lens button { border: 1px solid var(--c); border-left-width: 5px; background: color-mix(in srgb, var(--c) 18%, var(--panel)); color: var(--text);
     border-radius: 8px; padding: 5px 10px; font: 700 16px/1.3 "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap;
     text-align: left; cursor: pointer; flex: none; }
+  /* ô tick chọn part để xuất, cạnh độ dài từng part */
+  .ln { display: flex; align-items: center; gap: 5px; flex: none; } .ln button { flex: 1; padding: 5px 7px; }
+  .ln input, .ln i { width: 18px; height: 18px; margin: 0; flex: none; } .ln input { accent-color: var(--accent); cursor: pointer; }
+  .lens .lq { display: flex; gap: 4px; flex: none; } .lens .lq button { flex: 1; --c: var(--border); border-left-width: 1px; font-size: 11.5px; font-weight: 600; padding: 4px 3px; text-align: center; }
+  .lens .lq button:hover { --c: var(--accent); }
   .lens button.cur { background: color-mix(in srgb, var(--c) 45%, var(--panel)); box-shadow: 0 0 0 1px #fff; }
   .lens button.old { --c: var(--off); font-weight: 400; }
   @media (min-width: 1880px) {
@@ -187,6 +192,9 @@ body.dang #quitBtn { margin-left: auto; }
     .dlen { flex-direction: column; align-items: flex-start; flex: none; }
     .lens { flex-flow: column nowrap; min-height: 0; overflow-y: auto; padding: 2px; scrollbar-width: none; }
   }
+
+  @media (min-width: 1880px) and (max-width: 1915px) {   /* lề hẹp hơn chút: thu gọn cột để không tràn mép trái */
+    .side { gap: 4px; right: calc(100% + 6px); } .ln { gap: 3px; } .ln button { font-size: 14px; padding: 5px 4px; } }
 
   .player { background: #000; border-radius: 16px; overflow: hidden; border: 1px solid var(--border); }
   .screen { aspect-ratio: 16/9; background: #000; position: relative; }
@@ -1120,7 +1128,9 @@ class TikTok {
       segs: tl.querySelector(".tl-segs"), ph: tl.querySelector(".tl-ph"), zl: tl.querySelector(".zl"),
       clipbar: tl.querySelector(".clipbar"), lens: root.querySelector(".lens") };
     // bấm ô độ dài bên trái video: chọn part đó và nhảy tới đầu part
-    this.el.lens.onclick = e => { const b = e.target.closest("button"); if (!b) return;
+    this.el.lens.onclick = e => { if (e.target.matches(".lpk")) { const c = this.cuts[+e.target.dataset.i]; if (c) this.setPick(c, e.target.checked); return; }
+      const b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.pq) { this.pickMany(b.dataset.pq === "all" ? Infinity : +b.dataset.pq); return; }
       if (b.dataset.i) { this.cur = this.cuts[+b.dataset.i]; this.render(); this.paintLines(); }
       if (this.v.player) this.v.player.peek(+b.dataset.t); this.drawTimeline(); };
     this.selClip = -1;
@@ -1934,8 +1944,10 @@ class TikTok {
   renderLens() {
     const all = [...this.history().map(p => ({ n: p.n, t: p.start, s: this.doneLen(p) })),
       ...this.cuts.map((c, i) => ({ n: this.num(c), t: c.start, s: this.realLen(c), c, i }))].sort((a, b) => a.n - b.n);
-    const html = all.map(x => `<button ${x.c ? `data-i="${x.i}" class="${x.c === this.cur ? "cur" : ""} ${this.waits(x.c) ? "later" : ""}" style="--c:${this.color(x.c)}"` : `class="old"`} data-t="${x.t}"
-      title="パート${x.n}${x.c ? "" : " (đã xuất trước đó)"}: độ dài thật khi xuất, đã trừ đoạn cắt bỏ, tốc độ 1.1x · bấm để tới đầu part">${x.n}. ${x.s}</button>`).join("");
+    const pend = this.cuts.filter(c => this.pending(c)).length;
+    const html = (pend > 1 ? `<div class="lq"><button data-pq="3" title="Chọn xuất 3 part chưa xuất đầu tiên, các part sau để lần sau">3 tiếp</button><button data-pq="all" title="Chọn xuất mọi part chưa xuất">Tất cả</button></div>` : "")
+      + all.map(x => `<div class="ln">${!pend ? "" : x.c && this.pending(x.c) ? `<input type="checkbox" class="lpk" data-i="${x.i}" ${x.c.later ? "" : "checked"} title="Có tick: bấm Xuất là xuất part này. Bỏ tick: để lần sau" aria-label="Chọn xuất パート${x.n}">` : "<i></i>"}<button ${x.c ? `data-i="${x.i}" class="${x.c === this.cur ? "cur" : ""} ${this.waits(x.c) ? "later" : ""}" style="--c:${this.color(x.c)}"` : `class="old"`} data-t="${x.t}"
+      title="パート${x.n}${x.c ? "" : " (đã xuất trước đó)"}: độ dài thật khi xuất, đã trừ đoạn cắt bỏ, tốc độ 1.1x · bấm để tới đầu part">${x.n}. ${x.s}</button></div>`).join("");
     this.el.lens.hidden = !all.length;
     if (html !== this._lensHtml) this.el.lens.innerHTML = this._lensHtml = html;
   }
