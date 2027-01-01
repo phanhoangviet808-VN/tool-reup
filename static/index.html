@@ -125,15 +125,13 @@ body.dang #quitBtn { margin-left: auto; }
   .job .tag { display: inline-block; margin-right: 6px; padding: 2px 8px; border-radius: 7px; font-size: 12px; background: var(--panel2); color:
     var(--muted); }
   .dubrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; color: var(--muted); font-size: 13px; }
-  .dubrow select { background: var(--panel2); border: 1px solid var(--border); color: var(--text); padding: 7px 10px; border-radius: 9px; font-family:
-    inherit; font-size: 13px; }
   .dubrow b { font-weight: 600; color: var(--text); }
   .dubrow label { display: flex; gap: 5px; align-items: center; cursor: pointer; font-size: 13px; }
 
   .job .msg .folder-link { margin-right: 8px; color: var(--muted); }
 
   .job .tag.no, .job .tag.nosub, .job .tag.dub { background: color-mix(in srgb, var(--warn) 16%, var(--panel)); color: var(--warn); }
-  .job .act.dub, .job .act.mksub { border-color: var(--off); }
+  .job .act.mksub { border-color: var(--off); }
   .job .title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 15px; font-weight: 600; margin-bottom: 5px; }
   .job .msg { color: var(--muted); font-size: 12.5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .job .pbar { height: 6px; background: var(--panel2); border-radius: 99px; overflow: hidden; }
@@ -269,6 +267,7 @@ body.dang #quitBtn { margin-left: auto; }
   .line .t { font-family: Consolas, monospace; color: var(--muted); font-size: 13px; }
   .line.active .t { color: var(--accent2); font-weight: 700; }
   .line .jp { color: var(--jp); }
+  .line .note { grid-column: 2 / 4; font-size: 13px; line-height: 1.4; color: var(--cSub, #f0c36a); }   /* 💡 giải thích tiếng lóng, câu đùa */
   .line .vi:empty::after { content: "…"; color: var(--muted); }
   /* nút đặt điểm cắt ngay trên từng câu */
   .cols, .line { grid-template-columns: 70px minmax(0, 1fr) minmax(0, 1fr) 50px; }
@@ -377,6 +376,7 @@ body.dang #quitBtn { margin-left: auto; }
   .tt .lines { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
   .tt .lines .ln { background: var(--panel2); border-radius: 6px; padding: 3px 9px; font-family: "Meiryo", sans-serif; font-size: 13px; }
   .tt .lines .info, .ideas .inote { color: var(--muted); font-size: 12px; }
+  .stars { margin-top: 6px; font-size: 13px; line-height: 1.4; color: var(--cSub); }   /* ⭐ người nổi tiếng trong video */
   .ideas { margin-top: 10px; }
   .ideas .il { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .ideas .ih { display: flex; gap: 10px; align-items: center; margin-top: 4px; min-height: 28px; }
@@ -654,14 +654,11 @@ body.dang #quitBtn { margin-left: auto; }
 <main>
   <section class="inputs">
     <div class="card">
-      <label>▶ Link YouTube <small>— có lồng tiếng Nhật của YouTube thì tải luôn; không có thì tự lồng tiếng Nhật theo phụ đề</small></label>
+      <label>▶ Link YouTube <small>— có lồng tiếng Nhật của YouTube thì tải bản đó; không có thì tải video gốc</small></label>
       <div class="row">
         <input id="yt1" placeholder="https://www.youtube.com/watch?v=...   (dán nhiều link cách nhau bằng dấu cách)">
         <button class="btn s1" id="ytBtn1">Tải</button>
       </div>
-      <div class="dubrow">🎙 Video không có lồng tiếng Nhật → tự lồng tiếng: giọng
-        <select id="dubVoice"></select> <select id="dubBg"></select>
-        <label title="Không cần bấm nút 🎙 ở từng video"><input type="checkbox" id="dubAuto"> tự lồng tiếng luôn</label></div>
       <div class="dubrow"><label><input type="checkbox" class="mksubs" checked> <b>💬 Tạo phụ đề Nhật + Việt</b></label>
         <span>— bỏ chọn nếu video đã có phụ đề sẵn: chỉ tải video để cắt part (nhanh, không tốn hạn mức Claude)</span></div>
       <div class="dubrow"><label><input type="checkbox" id="jaDub" checked> <b>🗾 Lấy lồng tiếng Nhật tự động của YouTube (nếu có)</b></label>
@@ -680,9 +677,7 @@ body.dang #quitBtn { margin-left: auto; }
       <div class="err" id="localErr"></div>
     </div>
   </section>
-  <div class="hint">Bước 1: tool kiểm tra video có lồng tiếng Nhật + phụ đề. Có lồng tiếng Nhật → tải luôn. Không có → bấm 🎙 Tự lồng tiếng Nhật
-    (lấy phụ đề gốc, Claude dịch Nhật + Việt vừa thời gian, đọc giọng Nhật, tách bỏ giọng gốc). Phụ đề Nhật bị YouTube chặn → tự dịch từ phụ đề gốc.
-    💾 Video tải về: <span id="dlFolder">…</span> — <button class="folder-link" id="openFolder">mở thư mục</button></div>
+  <div class="hint">💾 Video tải về: <span id="dlFolder">…</span> — <button class="folder-link" id="openFolder">mở thư mục</button></div>
 
   <section class="card chbar" id="chBar">
     <div class="row">
@@ -908,6 +903,7 @@ class TikTok {
               <textarea class="t1" rows="2" aria-label="Tiêu đề" placeholder="Tiêu đề phía trên video. Tool tự chia 2–3 dòng theo cụm từ, muốn tự ngắt thì bấm Enter"></textarea>
               <div class="tb"><button class="tbtn ideabtn" aria-expanded="false">✨ Gợi ý tiêu đề</button>
                 <button class="lk linesbtn" aria-expanded="false" title="Xem / sửa cách chia dòng">⏎ Chia dòng</button></div></div>
+            <div class="stars" hidden></div>
             <div class="lines-row" hidden><div class="lines"></div>
               <button class="lk editlines" title="Đưa cách chia dòng vào ô tiêu đề để sửa tay">✏️ Sửa tay</button>
               <button class="lk autolines" title="Bỏ các chỗ xuống dòng tự gõ, để tool tự chia lại">↺ Tự chia lại</button></div>
@@ -931,7 +927,7 @@ class TikTok {
                 <div class="ks-r"><span>Màu chữ</span><div class="seg2"><button data-tc="white" title="Chữ trắng viền tối">Trắng</button><button data-tc="black" title="Chữ đen viền trắng">Đen</button></div></div>
                 <div class="ks-r"><span>Font</span><select class="font" aria-label="Font tiêu đề"></select></div>
                 <div class="ks-r"><span>Khung màu</span><div class="seg2 boxtog"><button data-box="1" title="Hộp màu sau tiêu đề và パートN">Bật</button><button data-box="0" title="Bỏ hộp màu của cả tiêu đề và パートN, chỉ còn chữ (viền + bóng đậm hơn)">Tắt, chỉ chữ</button></div></div>
-                <div class="ks-r boxrow"><span>Màu khung</span><div class="swrow"><div class="sw"></div>
+                <div class="ks-r boxrow" title="Tool nhớ màu khung riêng cho từng kênh: đổi ở đây thì video mới của kênh này dùng màu đó"><span>Màu khung</span><div class="swrow"><div class="sw"></div>
                   <label class="addc" title="Chọn màu khác (thêm vào bảng màu)"><input type="color" class="boxaddc" value="#00bfff" aria-label="Thêm màu khung">＋</label></div></div></section>
               <section><h4>Tiêu đề (phía trên)<button class="lk" data-szreset="t1_size,t1_gap,t1_lh" title="Về cỡ mặc định">↺ Mặc định</button></h4>
                 ${slider("Cỡ chữ", 's="t1_size"', 36, 110, 2)}
@@ -1029,7 +1025,7 @@ class TikTok {
     this.el = { box, tl, t1: q(".t1"), first: q(".first"), deflen: root.querySelector(".deflen"), body: q("tbody"),
       warns: q(".warns"), go: q(".go"), next: q(".next"), note: q(".note"), img: q(".prev img"), enc: q(".enc"),
       lines: q(".lines"), sw: q(".sw:not(.subsw)"), font: q(".font"), fpath: q(".fpath"), hist: q(".hist"), attach: q(".attach"),
-      ideas: q(".ideas .il"), ideaNote: q(".ideas .inote"), ideaRe: q(".ideare"), sb: q(".sb"),
+      stars: q(".stars"), ideas: q(".ideas .il"), ideaNote: q(".ideas .inote"), ideaRe: q(".ideare"), sb: q(".sb"),
       cb: q(".cb"), cvon: q(".cvon"), cvedit: q(".cvedit"), cvcolor: q(".cvcolor"), cvop: q(".cvop"), cvopv: q(".cvopv"),
       cvlist: q(".cvlist"), cvrg: q(".cvrg"), subon: q(".subon"), sbInfo: q(".sbinfo"), subpos: q(".subpos"), cvmode: q(".cvmode"), subsw: q(".subsw"), subol: q(".subol"), subsh: q(".subsh"), subfont: q(".subfont"), submax: q(".submax"),
       track: tl.querySelector(".tl-track"), inner: tl.querySelector(".tl-inner"), canvas: tl.querySelector("canvas"),
@@ -1232,7 +1228,7 @@ class TikTok {
     ttInfoReady.then(() => { if (!ttInfo) return;
       this.el.font.innerHTML = ttInfo.fonts.map(f => `<option value="${f.key}">${esc(f.name)}</option>`).join("");
       this.el.subfont.innerHTML = this.el.font.innerHTML;
-      this.style = { ...ttInfo.default_style, ...(this.job && this.job.tt_style || ttInfo.style) };
+      this.initStyle(this.job);
       this.sub = { ...ttInfo.sub_default, ...(this.job && this.job.sub_style || ttInfo.sub_style) }; this.renderStyle();
       if (this.job) { this.subDefault(this.job); this._last = this.snap(); }   // mốc quay lại tính từ kiểu chữ thật
       const ENC = { h264_amf: "GPU AMD", h264_nvenc: "GPU NVIDIA", h264_qsv: "GPU Intel", libx264: "CPU" };
@@ -1241,6 +1237,13 @@ class TikTok {
         : "bộ mã hoá: " + (ENC[ttInfo.encoder] || "CPU") + " (nhanh nhất trên máy này)"
           + ` · ${ttInfo.parallel} part cùng lúc` + (ttInfo.gpu_note ? " · ⚠️ GPU chưa dùng được" : ""));
       this.el.enc.title = [times && "Thời gian mã hoá đoạn thử 3 giây — " + times, ttInfo.gpu_note].filter(Boolean).join("\n\n"); });
+  }
+
+  // kiểu chữ lúc mở video: kiểu đã lưu của video; video mới -> kiểu dùng gần nhất + màu khung riêng của kênh đó
+  initStyle(job) {
+    const own = job && job.tt_style, box = job && job.channel_box;
+    this.style = { ...ttInfo.default_style, ...(own || ttInfo.style), ...(!own && box ? { box } : {}) };
+    this.box0 = this.style.box;   // gửi kèm khi lưu -> tool biết màu có bị đổi không để nhớ cho kênh
   }
 
   load(job) {
@@ -1258,19 +1261,20 @@ class TikTok {
     const maxDone = Math.max(0, ...this.parts.filter(p => p.status === "done").map(p => p.n));
     // hôm trước đã cắt part 1–3 -> mở lại thì đánh số tiếp từ 4
     this.el.first.value = this.cuts.length ? (job.tt_first || 1) : Math.max(job.tt_first || 1, maxDone + 1);
-    if (ttInfo) { this.style = { ...ttInfo.default_style, ...(job.tt_style || ttInfo.style) };
+    if (ttInfo) { this.initStyle(job);
       this.sub = { ...ttInfo.sub_default, ...(job.sub_style || ttInfo.sub_style) }; }
     else { if (job.tt_style) this.style = { ...this.style, ...job.tt_style }; if (job.sub_style) this.sub = { ...this.sub, ...job.sub_style }; }
     this.subDefault(job);
     this.zoom = 1; this.userScrollUntil = 0; this.el.track.scrollLeft = 0;   // mở video khác: timeline về 1x
     this.renderStyle(); this.render(); this.paintLines(); this.preview(); this.drawTimeline();
-    this.ideas = job.title_ideas || []; this.renderIdeas();
+    this.ideas = job.title_ideas || []; this.people = job.title_people || [];
+    this.ideaBusy = false; this.ideaErr = job.title_ideas_err || ""; this.renderIdeas();   // không để sót "đang nghĩ" của video mở trước
     this.cover = { ...COVER0, ...((ttInfo && ttInfo.cover_default) || {}), ...(job.cover || {}), ranges: ((job.cover || {}).ranges || []).map(r => [...r]) };
     this._cvCur = null; this.toggleCoverEdit(false); this.renderCover();
     this.frame = { ...FRAME0, ...(job.frame || {}) }; this.toggleFrameEdit(false);
     this.resetHistory();   // mỗi video có lịch sử quay lại riêng
     clearTimeout(this._it);
-    if (job.status === "done" || (job.lines || []).length) this.loadIdeas(false);
+    if (IDEA_READY.includes(job.status) || (job.lines || []).length) this.loadIdeas(false);
   }
 
   /* ----- ↶ Quay lại / ↷ Làm lại (Ctrl+Z / Ctrl+Y): chụp trạng thái bảng cắt part mỗi lần có thay đổi ----- */
@@ -1320,18 +1324,21 @@ class TikTok {
       .catch(() => ({ error: "Không kết nối được tool." }));
     if (!this.job || this.job.id !== id) return;
     if (force && r.busy) this.ideas = [];
-    if (r.ideas && r.ideas.length && !(force && r.busy)) this.ideas = r.ideas;
+    if (r.ideas && r.ideas.length && !(force && r.busy)) { this.ideas = r.ideas; this.people = r.people || []; }
     this.ideaBusy = r.busy; this.ideaErr = r.error || ""; this.renderIdeas();
     clearTimeout(this._it);
     if (r.busy) this._it = setTimeout(() => this.loadIdeas(false), 3000);   // đang chờ Claude -> hỏi lại sau 3 giây
   }
 
   renderIdeas() {
+    const ps = this.people || [];
+    this.el.stars.hidden = !ps.length;
+    this.el.stars.innerHTML = ps.map(p => `⭐ <b>${esc(p.name)}</b>: ${esc(p.who)}`).join(" · ");
     const cur = this.el.t1.value.trim();
     this.el.ideas.innerHTML = (this.ideas || []).map(i => `<button class="idea ${i.ja === cur ? "on" : ""}" data-ja="${esc(i.ja)}" title="Dùng tiêu đề này làm title1">
       <span class="ja">${esc(i.ja)}</span><span class="vi">${esc(i.vi || "")}</span></button>`).join("");
     setT(this.el.ideaNote, this.ideaBusy ? "⏳ Claude đang nghĩ tiêu đề…" : this.ideaErr ? "⚠️ " + this.ideaErr
-      : (!this.ideas || !this.ideas.length) ? (this.job && this.job.status !== "done" ? "Có gợi ý khi video xử lý xong." : "") : "");
+      : (!this.ideas || !this.ideas.length) ? (this.job && !IDEA_READY.includes(this.job.status) ? "Có gợi ý khi video xử lý xong." : "") : "");
     this.el.ideaRe.disabled = !!this.ideaBusy;
   }
 
@@ -1409,7 +1416,7 @@ class TikTok {
     clearTimeout(this._st);
     // chưa nhận được cài đặt chung (ttInfo) thì chưa gửi kiểu chữ, kẻo lưu đè kiểu mặc định lên kiểu đã chọn
     const id = this.job.id, body = JSON.stringify({ title1: this.el.t1.value, first: this.first(),
-      style: ttInfo ? this.style : undefined, sub_style: ttInfo ? this.sub : undefined, cover: this.cover, frame: this.frame,
+      style: ttInfo ? this.style : undefined, box0: this.box0, sub_style: ttInfo ? this.sub : undefined, cover: this.cover, frame: this.frame,
       cuts: this.cuts.map(cutOut), bank: this.bank, removed: this.removed || [],
       pos: this.v.player && this.v.player.getTime() > 0 && !this.v._resumeAt ? this.v.player.getTime() : undefined });
     this._st = setTimeout(() => fetch(`/api/jobs/${id}/tiktok-draft`, { method: "POST",
@@ -1558,7 +1565,8 @@ class TikTok {
   renderStyle() {
     if (!ttInfo) return;
     const cur = (this.style.box || "").toUpperCase();
-    this.el.sw.innerHTML = ttInfo.colors.map(c => `<button class="swc ${c === cur ? "on" : ""}" data-c="${c}" style="background:${c}"
+    // màu của kênh đã bỏ khỏi bảng màu -> vẫn hiện 1 ô để biết đang dùng màu nào
+    this.el.sw.innerHTML = (!cur || ttInfo.colors.includes(cur) ? ttInfo.colors : [cur, ...ttInfo.colors]).map(c => `<button class="swc ${c === cur ? "on" : ""}" data-c="${c}" style="background:${c}"
       title="${c}"><span class="x" title="Bỏ màu này khỏi bảng">×</span></button>`).join("");
     this.el.box.querySelectorAll("[data-tc]").forEach(b => b.classList.toggle("on", b.dataset.tc === this.style.text));
     const boxOn = this.style.box_on === undefined ? 1 : +this.style.box_on;
@@ -2011,7 +2019,7 @@ class TikTok {
     // tiêu đề YouTube có sau khi mở video (lúc đầu chỉ có link) -> điền vào ô title1 nếu còn trống
     if (job.title !== this.job.title) { this.job.title = job.title;
       if (!this.el.t1.value.trim() && this.defaultTitle(job)) { this.el.t1.value = this.defaultTitle(job); this.save(); this.preview(); } }
-    if (job.status === "done" && this.job.status !== "done") { this.job.status = "done"; this.loadIdeas(false); }
+    if (IDEA_READY.includes(job.status) && this.job.status !== job.status) { this.job.status = job.status; this.loadIdeas(false); }
     const sig = JSON.stringify([job.parts || [], job.posted || []]);
     if (sig === this._sig) { this.renderInfo(); return; }
     const first = !this._sig; this._sig = sig; this.parts = job.parts || []; this.posted = job.posted || [];
@@ -2030,7 +2038,7 @@ class TikTok {
     if (!list.length) return;
     this.el.go.disabled = true;
     const r = await fetch(`/api/jobs/${this.job.id}/parts`, { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title1: this.el.t1.value, style: this.style, sub_style: this.sub, cover: this.cover, frame: this.frame, removed: this.removed || [], cuts: list.map(c => ({ n: this.num(c), ...cutOut(c) })) }) })
+      body: JSON.stringify({ title1: this.el.t1.value, style: this.style, box0: this.box0, sub_style: this.sub, cover: this.cover, frame: this.frame, removed: this.removed || [], cuts: list.map(c => ({ n: this.num(c), ...cutOut(c) })) }) })
       .then(r => r.json()).catch(() => ({ error: "Không kết nối được tool." }));
     if (r.error) { this.say(r.error); return; }
     if (r.errors && r.errors.length) this.say(r.errors.join("\n"));
@@ -2495,7 +2503,7 @@ class Viewer {
     this.el.jp.textContent = ""; this.el.vi.textContent = "";
     this.el.list.innerHTML = this.lines.length ? this.lines.map((l, i) =>
       `<div class="line" data-i="${i}"><span class="t">${fmt(l.start)}</span><span class="jp">${esc(l.ja || l.src || "")}</span><span class="vi">${esc(l.vi)}</span>` +
-      `<span class="mk"><button data-mk="s" title="Bắt đầu part ở câu này">⟦</button><button data-mk="e" title="Kết thúc part ở câu này">⟧</button></span></div>`
+      `<span class="mk"><button data-mk="s" title="Bắt đầu part ở câu này">⟦</button><button data-mk="e" title="Kết thúc part ở câu này">⟧</button></span>${noteHtml(l)}</div>`
     ).join("") : `<div class="empty">${job.no_subs
         ? `Video này chọn <b>không tạo phụ đề</b> (đã có phụ đề sẵn) — vẫn cắt part bình thường.<br><br>
            <button class="tbtn" onclick="setSubs('${job.id}', true)">${icon("sub")} Tạo phụ đề Nhật + Việt cho video này</button>`
@@ -2514,7 +2522,8 @@ class Viewer {
     if (this.openId !== id || !job.lines || job.lines.length !== this.lines.length) return;
     const rows = this.el.list.children;
     job.lines.forEach((l, i) => { if (l.vi && this.lines[i].vi !== l.vi) { this.lines[i].vi = l.vi;
-      const v = rows[i] && rows[i].querySelector(".vi"); if (v) v.textContent = l.vi; } });
+      const v = rows[i] && rows[i].querySelector(".vi"); if (v) v.textContent = l.vi;
+      if (l.note && !this.lines[i].note) { this.lines[i].note = l.note; if (rows[i]) rows[i].insertAdjacentHTML("beforeend", noteHtml(l)); } } });
   }
 
   indexAt(t) { const L = this.lines; let lo = 0, hi = L.length - 1, ans = -1;
@@ -2537,6 +2546,8 @@ class Viewer {
     }
   }
 }
+// 💡 Claude giải thích tiếng lóng / câu đùa / chuyện bên Nhật (chỉ hiện trong tool, không nung vào video)
+function noteHtml(l) { return l.note ? `<span class="note">💡 ${esc(l.note)}</span>` : ""; }
 const viewers = [new Viewer(1)];
 // đang phát -> cứ 10 giây nhớ chỗ đang xem 1 lần; đóng / tải lại trang -> nhớ lần cuối
 setInterval(() => viewers.forEach(v => { if (v.player && v.isPlaying()) v.savePos(); }), 10000);
@@ -2576,28 +2587,25 @@ $("pickBtn").onclick = async () => {
   } finally { $("pickBtn").disabled = false; }
 };
 fetch("/api/config").then(r => r.json()).then(c => { $("dlFolder").textContent = c.download_folder; });
-fetch("/api/dub-settings").then(r => r.json()).then(d => {
-  $("dubVoice").innerHTML = d.voices.map(v => `<option value="${v.key}">${esc(v.name)}</option>`).join("");
-  $("dubBg").innerHTML = d.bgs.map(v => `<option value="${v.key}">${esc(v.name)}</option>`).join("");
-  $("dubVoice").value = d.voice; $("dubBg").value = d.bg; $("dubAuto").checked = d.auto;
-  document.querySelectorAll(".mksubs").forEach(c => { c.checked = d.make_subs !== false; });
-  $("jaDub").checked = d.prefer_ja_dub !== false; });
-const saveDub = () => fetch("/api/dub-settings", { method: "POST", headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ voice: $("dubVoice").value, bg: $("dubBg").value, auto: $("dubAuto").checked, make_subs: makeSubs() }) });
+fetch("/api/add-options").then(r => r.json()).then(d => {
+  document.querySelectorAll(".mksubs").forEach(c => { c.checked = d.make_subs; });
+  $("jaDub").checked = d.prefer_ja_dub; });
+const saveAddOptions = () => postJson("/api/add-options", { make_subs: makeSubs(), prefer_ja_dub: $("jaDub").checked });
 // ô "💬 Tạo phụ đề" có ở cả 2 khung (link YouTube / video trên máy) — bấm ô nào thì ô kia theo
 const makeSubs = () => document.querySelector(".mksubs").checked;
 document.querySelectorAll(".mksubs").forEach(c => c.onchange = () => {
-  document.querySelectorAll(".mksubs").forEach(o => { o.checked = c.checked; }); saveDub(); });
-$("dubVoice").onchange = saveDub; $("dubBg").onchange = saveDub; $("dubAuto").onchange = saveDub;
+  document.querySelectorAll(".mksubs").forEach(o => { o.checked = c.checked; }); saveAddOptions(); });
+$("jaDub").onchange = saveAddOptions;
 $("openFolder").onclick = () => fetch("/api/open-folder", { method: "POST" });
 $("queueHead").onclick = () => { $("queue").classList.toggle("collapsed");
   setT($("queueToggle"), $("queue").classList.contains("collapsed") ? "▸ mở rộng" : "▾ thu gọn"); };
 
 /* ---------- Danh sách video + thông báo ---------- */
 const ICON = { queued: "⏳", fetching: "🔎", transcribing: "🎧", translating: "✍️", done: "✅", error: "⚠️", stopped: "⏹",
-  nodub: "🎙", dubbing: "🎙" };
+  nodub: "🎬" };
 const SUBTAG = { manual: "có sẵn", auto: "tự động" };
 const FIN = ["done", "error", "stopped", "nodub"];
+const IDEA_READY = ["done", "nodub"];   // nodub = không có tiếng Nhật, không dịch: vẫn gợi ý tiêu đề từ tiêu đề gốc + tên kênh
 let jobsCache = [], seenFinished = null, pendingDone = 0;
 const postSeen = {};   // id video -> lần báo "mở đăng" đã hiện
 // file khung xem đang phát: file video + có dùng bản xem nhẹ không (đổi 1 trong 2 -> phát lại, giữ chỗ đang xem)
@@ -2687,18 +2695,16 @@ function renderQueue(list) {
     const canRetry = ["stopped", "error"].includes(j.status) || (["done", "nodub"].includes(j.status) && ["stopped", "error"].includes(j.dl_status));
     const actBtn = busy ? `<button class="act stop" data-stop="${j.id}" title="Dừng xử lý / dừng tải video này">⏹ Dừng</button>`
       : j.status === "nodub" && canRetry ? `<button class="act retry" data-retry="${j.id}" title="Tải lại video gốc">↻ Tải lại</button>`
-      : j.status === "nodub" ? `<button class="act dub" data-dub="${j.id}" title="Tự lồng tiếng Nhật theo giọng / cách đã chọn ở trên">🎙 Tự lồng tiếng</button>`
       : j.no_subs && j.status === "done" ? `<button class="act mksub" data-subs="1" data-sid="${j.id}" title="Lấy phụ đề Nhật + dịch Việt cho video này">💬 Tạo phụ đề</button>`
       : canRetry && j.cleaned ? `<button class="act retry" data-retry="${j.id}" title="Tải lại video gốc để cắt tiếp">↻ Tải lại</button>`
       : canRetry ? `<button class="act retry" data-retry="${j.id}" title="Làm tiếp phần còn thiếu (giữ phần đã dịch)">↻ Làm tiếp</button>` : "";
     // lấy phụ đề bị lỗi nhưng video vẫn dùng được -> cho bỏ qua phụ đề, cắt part luôn
     const skipSubs = !busy && ["error", "stopped"].includes(j.status) && !j.no_subs && !j.dub && (j.kind !== "youtube" || j.ja_audio)
       ? `<button class="folder-link" data-subs="0" data-sid="${j.id}" title="Video đã có phụ đề sẵn / không cần phụ đề">⏭ bỏ qua phụ đề, cắt luôn</button> ` : "";
-    // đang / đã tự lồng tiếng -> cho bỏ, quay về video gốc (vẫn cắt part được)
-    let undub = j.dub ? `<button class="folder-link" data-undub="${j.id}" title="Dừng hẳn tự lồng tiếng và dùng video gốc để cắt part (file lồng tiếng đã làm vẫn giữ trên máy)">✕ bỏ lồng tiếng, dùng video gốc</button> ` : "";
+    let audioBtn = "";
     // video có lồng tiếng Nhật tự động của YouTube -> đổi qua lại âm thanh gốc / lồng tiếng Nhật
     if (j.ja_audio === "dub" && !["queued", "downloading"].includes(j.dl_status))
-      undub += j.orig_audio
+      audioBtn = j.orig_audio
         ? `<button class="folder-link" data-audio="ja" data-aid="${j.id}" title="Dùng bản lồng tiếng Nhật tự động của YouTube">🗾 dùng lồng tiếng Nhật</button> `
         : `<button class="folder-link" data-audio="orig" data-aid="${j.id}" title="Không dùng lồng tiếng Nhật của YouTube — tải / dùng âm thanh gốc của video (bản tiếng Nhật vẫn giữ trên máy)">🔊 dùng âm thanh gốc</button> `;
     const in1 = viewers[0].openId === j.id;
@@ -2708,8 +2714,8 @@ function renderQueue(list) {
       if (j.ja_audio) tags += `<span class="tag ja">🔊 ${esc(j.audio_source || "Tiếng Nhật")}</span>`;
       else if (j.dub && j.status === "done") tags += `<span class="tag dub">🎙 ${esc(j.audio_source || "Tự lồng tiếng Nhật")}</span>`;
       else tags += `<span class="tag no">🔇 không có lồng tiếng Nhật</span>`;
-      if (j.no_subs) {}
-      else if (j.src_lang) tags += `<span class="tag dub">💬 phụ đề gốc: ${esc(j.src_lang)} → Claude dịch</span>`;
+      if (j.no_subs || j.status === "nodub") {}
+      else if (j.src_lang) tags += `<span class="tag dub">💬 phụ đề gốc: ${esc(j.src_lang)}</span>`;
       else {
         tags += j.ja_sub ? `<span class="tag ja">💬 JA ${SUBTAG[j.ja_sub] || ""}</span>` : `<span class="tag no">💬 JA: không</span>`;
         tags += j.vi_sub ? `<span class="tag vi">💬 VI ${SUBTAG[j.vi_sub] || ""}</span>` : `<span class="tag no">💬 VI: không → AI dịch</span>`;
@@ -2722,7 +2728,7 @@ function renderQueue(list) {
     return `<div class="job ${j.status} ${in1 ? "open1" : ""}" data-id="${j.id}">
       <span class="thumb">🎬${j.thumb ? `<img src="/api/thumb/${j.id}" alt="" loading="lazy" onerror="this.remove()">` : ""}<em>${ICON[j.status] || "•"}</em></span>
       <div style="min-width:0"><div class="title">${escRaw(j.title)}</div>
-        <div class="msg">${tags}${cutInfo}${dl}${skipSubs}${undub}${esc(j.message)}${len}${j.sub_source ? " · " + esc(j.sub_source) : ""}</div></div>
+        <div class="msg">${tags}${cutInfo}${dl}${skipSubs}${audioBtn}${esc(j.message)}${len}${j.sub_source ? " · " + esc(j.sub_source) : ""}</div></div>
       <div class="pbar"><i style="width:${j.progress || 0}%"></i></div>
       <div class="time">${t}${actBtn}</div>
       <button class="del" title="Mở thư mục chứa video" data-reveal="${j.id}" ${hasFile ? "" : "hidden"}>📂</button>
@@ -2746,18 +2752,8 @@ $("queueList").onclick = async e => {
     const r = await postJson(`/api/jobs/${au.dataset.aid}/audio`, { orig });
     toast(r.error || (orig ? "Dùng âm thanh gốc — chưa có thì đang tải về" : "Dùng lồng tiếng Nhật của YouTube"), !!r.error);
     await poll(); return; }
-  const ud = e.target.closest("[data-undub]");
-  if (ud) { ud.disabled = true;
-    const r = await postJson(`/api/jobs/${ud.dataset.undub}/undub`);
-    toast(r.error || "Đã bỏ tự lồng tiếng — dùng video gốc để cắt part", !!r.error); await poll();
-    viewers.forEach(v => { if (v.openId === ud.dataset.undub) v.open(v.openId, true); }); return; }
   const sb = e.target.closest("[data-subs]");
   if (sb) { sb.disabled = true; await setSubs(sb.dataset.sid, sb.dataset.subs === "1"); return; }
-  const dub = e.target.closest("[data-dub]");
-  if (dub) { dub.disabled = true;
-    const r = await fetch("/api/jobs/" + dub.dataset.dub + "/dub", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ voice: $("dubVoice").value, bg: $("dubBg").value }) }).then(r => r.json()).catch(() => ({ error: "Không kết nối được tool." }));
-    if (r.error) toast(r.error, true); poll(); return; }
   viewers[0].open(row.dataset.id);
 };
 

@@ -19,7 +19,6 @@ from concurrent.futures import ThreadPoolExecutor
 
 from flask import Flask, abort, jsonify, request, send_file, send_from_directory
 
-import longtieng as L
 import pipeline as P
 import tiktok as T
 import vpn
@@ -42,7 +41,7 @@ executor = ThreadPoolExecutor(max_workers=P.SETTINGS["max_parallel_videos"])
 downloader = ThreadPoolExecutor(max_workers=2)   # đo thực tế: 2 là nhanh nhất, 3 trở lên bị YouTube chặn (403)
 executor_io = ThreadPoolExecutor(max_workers=5)  # việc lặt vặt chạy song song (lấy tiêu đề video…)
 cancels = {}   # id video -> tín hiệu "đã bấm Dừng"
-FINISHED = ("done", "error", "stopped", "nodub")   # nodub = không có lồng tiếng Nhật, chờ bấm Tự lồng tiếng
+FINISHED = ("done", "error", "stopped", "nodub")   # nodub = video không có tiếng Nhật: chỉ tải video gốc để cắt part
 _renderer = []   # bộ xuất part TikTok: 2 part cùng lúc nếu có GPU, 1 nếu chỉ có CPU (tạo khi cần)
 _renderer_lock = threading.Lock()
 part_cancels = {}   # id part -> tín hiệu dừng
@@ -83,7 +82,7 @@ def run_download(job):
                    dl_message="Đã lưu video (âm thanh gốc)")
         elif ja:
             update(job, dl_status="done", dl_progress=100, file=path, file_ja=path, dl_message="Đã lưu video (tiếng Nhật)")
-        else:   # video không có lồng tiếng Nhật: bản gốc — cắt được luôn, tự lồng tiếng sau cũng dùng lại file này
+        else:   # video không có lồng tiếng Nhật: bản gốc — cắt được luôn
             update(job, dl_status="done", dl_progress=100, file=path, file_orig=path,
                    dl_message="Đã lưu video gốc (không lồng tiếng Nhật)")
     except P.Stopped:
@@ -158,8 +157,6 @@ def start_download(job):
     # chưa kiểm tra lồng tiếng Nhật -> chưa tải (đã kiểm tra mà không có thì ja_audio = None, vẫn tải video gốc)
     if job["kind"] != "youtube" or "ja_audio" not in job:
         return
-    if not job.get("ja_audio") and job.get("dub"):   # đang / đã tự lồng tiếng: file video do bước lồng tiếng tạo
-        return
     if job.get("file") and os.path.exists(job["file"]):
         return
     if job.get("dl_status") in ("queued", "downloading"):
@@ -178,25 +175,15 @@ def update(job, **kw):
 
 
 def no_ja_audio(job, chk):
-    """Video không có lồng tiếng Nhật: vẫn tải bản gốc để cắt, lấy sẵn phụ đề gốc phòng khi cần tự lồng tiếng."""
+    """Video không có lồng tiếng Nhật: tải bản gốc để cắt part, không có phụ đề."""
     langs = ", ".join(chk["audio_langs"]) or "không rõ"
-    update(job, audio_source=f"Video gốc ({langs})")
-    start_download(job)   # vẫn tải video gốc -> cắt / xuất part được luôn, không bắt buộc tự lồng tiếng
-    src_lines, src_lang = [], None
-    if not job.get("no_subs"):
-        update(job, message="Không có lồng tiếng Nhật — đang kiểm tra phụ đề gốc (để tự lồng tiếng nếu cần)…")
-        try:
-            src_lines, src_lang = orig_lines(chk["info"])
-        except P.UserError as e:   # phụ đề gốc bị chặn: không sao, vẫn cắt video gốc được
-            print("  phu de goc loi:", str(e)[:120])
-    if src_lines:
-        update(job, src_lang=src_lang, lines=src_lines)
-    has = f"có phụ đề gốc ({src_lang}, {len(src_lines)} câu) — " if src_lines else ""
-    update(job, status="nodub", progress=0, finished=time.time(),
-           message=f"Không có lồng tiếng Nhật (âm thanh: {langs}) — {has}đã tải video gốc, cắt part được luôn. "
-                   "Muốn lồng tiếng Nhật thì bấm 🎙")
-    if P.SETTINGS.get("auto_dub") and src_lines:
-        request_dub(job, P.SETTINGS.get("dub_voice"), P.SETTINGS.get("dub_bg"))
+    start_download(job)
+    update(job, audio_source=f"Video gốc ({langs})", status="nodub", progress=0, finished=time.time(),
+           message=nodub_msg(langs))
+
+
+def nodub_msg(langs):
+    return f"Không có lồng tiếng Nhật (âm thanh: {langs}) — dùng video gốc, cắt part được luôn"
 
 
 # 3 hàm lấy câu thoại theo loại video. Trả về list câu; None = xong luôn, không cần phụ đề / dịch.
@@ -373,185 +360,15 @@ def finish_no_subs(job, started=None):
            elapsed=round(time.time() - (started or time.time())))
 
 
-def orig_lines(info):
-    """Câu phụ đề ngôn ngữ gốc [{start, end, src}] + mã ngôn ngữ; ([], None) nếu không có / không lấy được."""
-    try:
-        return P.original_sentences(info)
-    except Exception as e:
-        print("  [phu de goc] loi:", str(e)[:150])
-        if P._is_block(e):
-            raise P.UserError(P.block_hint())
-        return [], None
-
-
-# ---------------------------------------------------------------- Tự lồng tiếng Nhật
-
-def request_dub(job, voice=None, bg=None):
-    voice = voice if voice in L.VOICES else "nu"
-    bg = bg if bg in L.BG_MODES else "stems"
-    cancels[job["id"]] = threading.Event()
-    update(job, dub=True, dub_voice=voice, dub_bg=bg, status="queued", progress=0, message="Chờ tự lồng tiếng…")
-    save(job)
-    executor.submit(run_dub, job)
-
-
-def finish_undub(job):
-    """Bỏ tự lồng tiếng: dùng lại video gốc (không lồng tiếng Nhật) để cắt part. File lồng tiếng đã làm vẫn để nguyên."""
-    cancels[job["id"]] = threading.Event()
+def drop_dub(job):
+    """Video từng tự lồng tiếng (chức năng đã bỏ) mà làm dở, hoặc file lồng tiếng đã bị xoá -> dùng lại video gốc."""
     orig = job.get("file_orig")
     has = bool(orig and os.path.isfile(orig))
     langs = ", ".join(job.get("audio_langs") or []) or "không rõ"
-    update(job, dub=False, file=orig if has else None, dl_status="done" if has else None,
-           dl_progress=100 if has else 0, dl_message="Đã lưu video gốc (không lồng tiếng Nhật)" if has else "",
-           audio_source=f"Video gốc ({langs})", sub_source="", status="nodub", progress=0, finished=time.time(),
-           message="Đã bỏ tự lồng tiếng — dùng video gốc để cắt part (muốn lồng tiếng Nhật lại thì bấm 🎙)")
+    update(job, dub=False, file=orig if has else None, dl_status="done" if has else None, dl_progress=100 if has else 0,
+           dl_message="Đã lưu video gốc (không lồng tiếng Nhật)" if has else "", audio_source=f"Video gốc ({langs})",
+           sub_source="", status="nodub", progress=0, message=nodub_msg(langs))
     save(job)
-    if not has:
-        start_download(job)
-    else:
-        ensure_proxy(job)
-
-
-@app.post("/api/jobs/<jid>/undub")
-def undub_job(jid):
-    """✕ Bỏ tự lồng tiếng: đang lồng thì dừng hẳn; đã lồng xong thì quay về video gốc."""
-    job = jobs.get(jid) or abort(404)
-    if not job.get("dub"):
-        return jsonify(error="Video này không tự lồng tiếng."), 400
-    with lock:
-        job["dub"] = False
-    if job["status"] in FINISHED:
-        finish_undub(job)
-    else:
-        cancel_of(job).set()   # run_dub đang chạy / đang chờ -> dừng rồi tự chuyển về video gốc
-    return jsonify(ok=True)
-
-
-def run_dub(job):
-    """Song song: tải video gốc -> tách giọng  ||  Claude dịch (vừa thời gian) -> đọc giọng Nhật. Rồi ghép."""
-    cancel = cancel_of(job)
-    if cancel.is_set():
-        if not job.get("dub"):   # bấm "bỏ lồng tiếng" khi còn đang chờ
-            finish_undub(job)
-        else:
-            update(job, status="stopped", message="Đã dừng")
-        return
-    started = time.time()
-    voice, vname, cps = L.voice_of(job.get("dub_voice"))
-    stems = job.get("dub_bg", "stems") == "stems"
-    st = {"tr": 0.0, "tts": 0.0, "dl": 0.0, "sep": 0.0, "sep_dev": "", "phase": ""}
-    sep_box = []
-
-    def show():
-        parts = [f"dịch {st['tr']:.0f}%", f"đọc giọng {st['tts']:.0f}%", f"tải video {st['dl']:.0f}%"]
-        if stems:
-            dev = f" ({st['sep_dev']})" if st["sep_dev"] else ""
-            parts.append(f"tách giọng{dev} {st['sep']:.0f}%")
-        prog = st["tr"] * .3 + st["tts"] * .25 + st["dl"] * .15 + (st["sep"] * .2 if stems else 20) + 0
-        update(job, progress=round(min(99, prog * 0.95), 1), message=(st["phase"] or "Đang tự lồng tiếng Nhật: ") + " · ".join(parts))
-
-    def dl_work():
-        # video gốc đang được tải sẵn (để cắt luôn) -> chờ xong rồi dùng lại, không tải 2 lần cùng 1 file
-        while job.get("dl_status") in ("queued", "downloading") and not job.get("file_orig"):
-            st["dl"] = job.get("dl_progress") or 0
-            if cancel.wait(1):
-                raise P.Stopped()
-        src = job.get("file_orig")
-        if not (src and os.path.isfile(src)):
-            def cb(pct, msg):
-                st["dl"] = pct
-            src = P.download_video(job["source"], cb, cancel, ja_only=False)
-            update(job, file_orig=src)
-        st["dl"] = 100
-        if stems:
-            sep_box.append(L.Separator(src, L.bg_path(job.get("video_id") or job["id"])))
-        return src
-
-    try:
-        update(job, status="dubbing", started=started, finished=None, message="Đang chuẩn bị tự lồng tiếng Nhật…")
-        lines = job.get("lines") or []
-        if not lines or not any(l.get("src") for l in lines):
-            chk = P.youtube_check(job["source"], lambda m: update(job, message=m), cancel)
-            lines, lang = orig_lines(chk["info"])
-            if not lines:
-                raise P.UserError("Video không có phụ đề nào để tự lồng tiếng.")
-            update(job, lines=lines, src_lang=lang)
-        dl_future = executor_io.submit(dl_work)
-        # dịch Claude (câu ngắn vừa thời gian đọc) — song song với tải video + tách giọng
-        if not all(P.l_ok(l) for l in lines) or job.get("dub_cps") != cps:
-            if job.get("dub_cps") not in (None, cps):   # đổi giọng (tốc độ đọc khác) -> dịch lại cho vừa
-                for l in lines:
-                    l.pop("ja", None)
-            def tr_cb(pct, msg):
-                if cancel.is_set():
-                    raise P.Stopped()
-                if pct is not None:
-                    st["tr"] = pct
-                if msg:
-                    st["phase"] = msg + " "
-                show()
-            P.translate_ja_vi(lines, job.get("title"), tr_cb, cancel, fit=True, cps=cps)
-            update(job, dub_cps=cps)
-        st["tr"] = 100
-        st["phase"] = ""
-        update(job, lines=lines)
-
-        def tts_cb(pct):
-            st["tts"] = pct
-            if stems and sep_box:
-                st["sep"], st["sep_dev"] = sep_box[0].progress, sep_box[0].label()
-            show()
-        paths = L.tts_all([l["ja"] for l in lines], voice, tts_cb, cancel)
-        st["tts"] = 100
-        # chờ tải video + tách giọng xong
-        while not dl_future.done():
-            if cancel.wait(0.5):
-                raise P.Stopped()
-            show()
-        src = dl_future.result()
-        bg = None
-        if stems:
-            sep = sep_box[0]
-            while not sep.done.wait(0.5):
-                if cancel.is_set():
-                    sep.kill()
-                    raise P.Stopped()
-                st["sep"], st["sep_dev"] = sep.progress, sep.label()
-                show()
-            if sep.error:
-                print("  tach giong loi -> giam nho tieng goc:", sep.error)
-            else:
-                bg = sep.out
-            st["sep"] = 100
-        st["phase"] = "Đang ghép giọng Nhật vào video… "
-        show()
-        total = P.media_duration(src) or job.get("duration") or (lines[-1]["end"] + 2)
-        dub, fast, late = L.place(lines, paths, total)
-        out = L.mix(src, dub, bg, L.dub_path(src), total)
-        if not job.get("dub"):   # bấm "bỏ lồng tiếng" đúng lúc đang ghép -> vẫn dùng video gốc
-            finish_undub(job)
-            return
-        how = "tách bỏ giọng gốc" if bg else "giảm nhỏ tiếng gốc" + (" (tách giọng lỗi)" if stems else "")
-        update(job, file=out, dl_status="done", dl_progress=100, dl_message="Đã tự lồng tiếng Nhật", lines=lines,
-               audio_source=f"Tự lồng tiếng Nhật ({vname}, {how})",
-               sub_source=f"Phụ đề gốc ({job.get('src_lang') or '?'}) · Claude dịch Nhật + Việt",
-               status="done", progress=100, finished=time.time(), elapsed=round(time.time() - started),
-               message=f"Hoàn tất tự lồng tiếng · {len(lines)} câu, {fast} câu đọc nhanh hơn để vừa thời gian")
-        ensure_proxy(job)
-    except P.Stopped:
-        for s in sep_box:
-            s.kill()
-        if not job.get("dub"):   # bấm "bỏ lồng tiếng" -> quay về video gốc
-            finish_undub(job)
-            return
-        update(job, status="stopped", finished=time.time(), message="Đã dừng tự lồng tiếng (bấm ↻ Làm tiếp để làm nốt)")
-    except P.UserError as e:
-        update(job, status="error", message=str(e), finished=time.time())
-    except Exception as e:
-        traceback.print_exc()
-        for s in sep_box:
-            s.kill()
-        update(job, status="error", message="Lỗi tự lồng tiếng: " + str(e)[:300], finished=time.time())
 
 
 def same_video(a, b):
@@ -606,13 +423,17 @@ def load_history():
         except Exception:
             continue
         jobs[job["id"]] = job
+        if job.get("dub") and job["status"] != "done":
+            drop_dub(job)
+        if job["status"] == "nodub" and "🎙" in job.get("message", ""):   # lời nhắc bấm nút 🎙 của bản cũ
+            job["message"] = nodub_msg(", ".join(job.get("audio_langs") or []) or "không rõ")
         if job["status"] not in FINISHED:   # tắt máy giữa chừng -> làm tiếp
             job.update(status="queued", progress=0, message="Đang chờ tới lượt…")
-            executor.submit(run_dub if job.get("dub") else run_job, job)
+            executor.submit(run_job, job)
         if job.get("dl_status") in ("queued", "downloading"):   # tải dở -> tải tiếp
             job["dl_status"] = None
             start_download(job)
-        elif job["status"] == "nodub" and not job.get("dub") and not job.get("dl_status"):
+        elif job["status"] == "nodub" and not job.get("dl_status"):
             start_download(job)   # video không lồng tiếng Nhật làm từ bản cũ (chưa tải) -> tải video gốc để cắt được
         for part in job.get("parts") or []:   # part đang xuất dở -> xuất lại
             if part["status"] in ("queued", "rendering"):
@@ -774,9 +595,10 @@ def get_job(jid):
     job = jobs.get(jid) or abort(404)
     opened[jid] = time.time()
     ensure_proxy(job)   # mở video ra xem -> chưa có bản xem nhẹ thì tạo ngầm
+    box = channel_box(job.get("channel") or P.SETTINGS.get("channel"))   # video chưa chỉnh kiểu -> dùng màu khung của kênh
     with lock:
         check_file(job)
-        return jsonify(job | {"proxy_ok": proxy_ok(job), "proxy_busy": jid in proxy_busy,
+        return jsonify(job | {"channel_box": box, "proxy_ok": proxy_ok(job), "proxy_busy": jid in proxy_busy,
                               "posted": dang.posted_parts(job.get("parts") or [])})
 
 
@@ -1092,10 +914,12 @@ def retry_job(jid):
     """Làm tiếp video đã dừng / bị lỗi (giữ phần đã dịch)."""
     job = jobs.get(jid) or abort(404)
     cancels[jid] = threading.Event()
-    if job["status"] in ("stopped", "error") or (job.get("dub") and job["status"] == "done" and not video_path(job)):
+    if job.get("dub") and not video_path(job):
+        drop_dub(job)
+    elif job["status"] in ("stopped", "error"):
         update(job, status="queued", progress=0, message="Đang chờ tới lượt…")
         save(job)
-        executor.submit(run_dub if job.get("dub") else run_job, job)
+        executor.submit(run_job, job)
     if job["kind"] == "youtube" and job.get("dl_status") in (None, "stopped", "error"):
         job["dl_status"] = None
         start_download(job)
@@ -1140,23 +964,6 @@ def job_subs(jid):
     return jsonify(ok=True)
 
 
-@app.post("/api/jobs/<jid>/dub")
-def dub_job(jid):
-    """Bấm 🎙 Tự lồng tiếng Nhật (hoặc lồng lại bằng giọng khác)."""
-    job = jobs.get(jid) or abort(404)
-    if job["kind"] != "youtube":
-        return jsonify(error="Chỉ tự lồng tiếng được video YouTube."), 400
-    if job["status"] not in FINISHED:
-        return jsonify(error="Video đang được xử lý."), 400
-    if job.get("ja_audio"):
-        return jsonify(error="Video này đã có lồng tiếng Nhật của YouTube."), 400
-    b = request.get_json(force=True, silent=True) or {}
-    voice, bg = b.get("voice") or P.SETTINGS.get("dub_voice"), b.get("bg") or P.SETTINGS.get("dub_bg")
-    P.save_settings(dub_voice=voice, dub_bg=bg)
-    request_dub(job, voice, bg)
-    return jsonify(ok=True)
-
-
 @app.get("/api/hotkeys")
 def get_hotkeys():
     return jsonify(P.SETTINGS.get("hotkeys") or {})
@@ -1170,30 +977,14 @@ def save_hotkeys():
     return jsonify(clean)
 
 
-@app.get("/api/dub-settings")
-def dub_settings():
+@app.route("/api/add-options", methods=["GET", "POST"])
+def add_options():
+    """2 ô chọn dưới chỗ dán link: có tạo phụ đề không, có lấy lồng tiếng Nhật của YouTube không."""
     s = P.SETTINGS
-    return jsonify(voice=s.get("dub_voice", "nu"), bg=s.get("dub_bg", "stems"), auto=bool(s.get("auto_dub")),
-                   make_subs=s.get("make_subs", True) is not False,
-                   prefer_ja_dub=s.get("prefer_ja_dub", True) is not False,
-                   voices=[{"key": k, "name": v[1]} for k, v in L.VOICES.items()],
-                   bgs=[{"key": k, "name": v} for k, v in L.BG_MODES.items()])
-
-
-@app.post("/api/dub-settings")
-def save_dub_settings():
-    b = request.get_json(force=True)
-    ch = {}
-    if b.get("voice") in L.VOICES:
-        ch["dub_voice"] = b["voice"]
-    if b.get("bg") in L.BG_MODES:
-        ch["dub_bg"] = b["bg"]
-    if "auto" in b:
-        ch["auto_dub"] = bool(b["auto"])
-    if "make_subs" in b:
-        ch["make_subs"] = bool(b["make_subs"])
-    P.save_settings(**ch)
-    return dub_settings()
+    if request.method == "POST":
+        b = request.get_json(force=True)
+        P.save_settings(**{k: bool(b[k]) for k in ("make_subs", "prefer_ja_dub") if k in b})
+    return jsonify(make_subs=s.get("make_subs", True) is not False, prefer_ja_dub=s.get("prefer_ja_dub", True) is not False)
 
 
 @app.get("/api/media/<jid>")
@@ -1401,6 +1192,36 @@ def global_sub(sub_style):
     return {**sub_style, "on": T.SUB_DEFAULT["on"]}
 
 
+def channel_box(channel):
+    """Màu khung tiêu đề của kênh: màu chọn gần nhất cho kênh đó; chưa có thì lấy màu của lần xuất part gần nhất.
+    None = kênh mới, chưa có màu riêng (dùng màu chung đang dùng)."""
+    key = norm_name(channel)
+    if not key:
+        return None
+    box = (P.SETTINGS.get("channel_colors") or {}).get(key)
+    if box:
+        return box
+    with lock:
+        done = [(p.get("created") or 0, (p.get("style") or {}).get("box")) for j in jobs.values()
+                if norm_name(j.get("channel")) == key for p in j.get("parts") or []]
+    return max((d for d in done if d[1]), default=(0, None))[1]
+
+
+def remember_box(job, body, channel, exporting=False):
+    """Người dùng đổi màu khung ở 1 video -> kênh đó nhớ màu mới. Chỉ mở lại / xuất lại video cũ thì không đổi màu của kênh.
+    box0 = màu lúc mở video. Gọi TRƯỚC khi ghi job["tt_style"]."""
+    key, new = norm_name(channel), get_style(body)["box"]
+    if not key:
+        return
+    old = (job.get("tt_style") or {}).get("box") or body.get("box0") or new
+    known = P.SETTINGS.get("channel_colors") or {}
+    if new.upper() == old.upper():
+        if not exporting or key in known:
+            return
+        new = channel_box(channel) or new   # xuất part lần đầu cho kênh -> chốt màu của kênh
+    P.save_settings(channel_colors={**known, key: new})
+
+
 def part_clips(raw, s, e, length, removed):
     """Các đoạn ghép của 1 part [[đầu, cuối]…]; None = 1 đoạn liền s–e; [] = nằm trọn trong đoạn đã cắt bỏ."""
     clips = T.norm_clips(raw, s, e) if raw else None
@@ -1473,6 +1294,7 @@ def create_parts(jid):
             parts[:] = [p for p in parts if p["n"] != n] + [part]
             parts.sort(key=lambda p: p["n"])
         new.append(part)
+    remember_box(job, body, P.SETTINGS.get("channel") or job.get("channel"), exporting=True)
     with lock:
         job["tt_title1"] = title1
         job["tt_style"] = style
@@ -1494,9 +1316,10 @@ title_busy = set()   # id video đang được Claude gợi ý tiêu đề
 
 def run_title_ideas(job):
     try:
-        ideas = P.suggest_titles(job.get("title"), job.get("lines"))
+        ideas, people = P.suggest_titles(job.get("title"), job.get("lines"), channel=job.get("channel_src") or "")
         with lock:
             job["title_ideas"] = ideas
+            job["title_people"] = people   # người nổi tiếng trong video -> dòng ⭐ dưới ô tiêu đề
             job["title_ideas_err"] = ""
     except P.LimitReached:
         with lock:
@@ -1526,7 +1349,7 @@ def title_ideas(jid):
             with lock:
                 job["title_ideas_err"] = ""
         executor_io.submit(run_title_ideas, job)
-    return jsonify(ideas=ideas or [], busy=busy, error="" if busy else err)
+    return jsonify(ideas=ideas or [], people=job.get("title_people") or [], busy=busy, error="" if busy else err)
 
 
 @app.post("/api/jobs/<jid>/tiktok-draft")
@@ -1534,6 +1357,8 @@ def tiktok_draft(jid):
     """Ghi nhớ title1, kiểu chữ và danh sách đoạn đang soạn -> mở lại video vẫn còn."""
     job = jobs.get(jid) or abort(404)
     body = request.get_json(force=True)
+    if body.get("style"):
+        remember_box(job, body, job.get("channel") or P.SETTINGS.get("channel"))
     with lock:
         job["tt_title1"] = body.get("title1", job.get("tt_title1"))
         job["tt_cuts"] = body.get("cuts", job.get("tt_cuts") or [])
@@ -1925,7 +1750,7 @@ def pick():
 def startup_checks():
     """Máy mới: báo ngay nếu thiếu thứ gì, thay vì để lúc dịch mới lỗi."""
     if not P.find_ffmpeg():
-        print("\n  [!] Chua co ffmpeg -> KHONG ghep duoc ban long tieng Nhat, khong cat part duoc.\n"
+        print("\n  [!] Chua co ffmpeg -> KHONG ghep duoc ban long tieng Nhat cua YouTube, khong cat part duoc.\n"
               "      Cai bang cach mo PowerShell va chay:  winget install Gyan.FFmpeg\n"
               "      roi tat va mo lai start.bat.")
     try:
@@ -1944,9 +1769,9 @@ def startup_checks():
 
 
 def downloading():
-    """Đang có việc cần mạng YouTube (tải video, lấy phụ đề, lồng tiếng) -> phần đăng chờ xong mới tắt VPN."""
+    """Đang có việc cần mạng YouTube (tải video, lấy phụ đề) -> phần đăng chờ xong mới tắt VPN."""
     with lock:
-        return any(j.get("dl_status") in ("queued", "downloading") or j["status"] in ("fetching", "dubbing")
+        return any(j.get("dl_status") in ("queued", "downloading") or j["status"] == "fetching"
                    for j in jobs.values())
 
 

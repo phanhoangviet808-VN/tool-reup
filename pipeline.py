@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import threading
 import time
+import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 
 from chung import firefox_cookie, read_json, write_json
@@ -64,6 +65,7 @@ DEFAULT_SETTINGS = {
     "parts_date_folder": "%d-%m",                      # tên thư mục ngày, vd 11-11
     "channel": "",                                     # tên kênh đang làm (= tên thư mục chung)
     "channels_root": "",                               # thư mục chứa các thư mục kênh ("" = thư mục cha của thư mục chung)
+    "channel_colors": {},                              # màu khung tiêu đề riêng từng kênh {tên kênh rút gọn: màu}
     "title_colors": ["#FFFF00", "#00BFFF", "#FFFFFF", "#FF0000", "#FF9966", "#00FF00", "#FF99FF",
                      "#000000", "#A066FF", "#FF3D8B"],
     "tiktok_style": {"font": "noto", "box": "#00BFFF", "text": "white"},
@@ -77,10 +79,6 @@ DEFAULT_SETTINGS = {
     "whisper_when_blocked": False,  # bị chặn phụ đề thì vẫn dùng AI nhận diện giọng nói (chậm)
     # ---- phụ đề nung vào video (kiểu đang dùng, lưu từ giao diện)
     "sub_style": {},
-    # ---- tự lồng tiếng Nhật (video không có lồng tiếng Nhật)
-    "dub_voice": "nu",          # "nu" (Nanami) / "nam" (Keita)
-    "dub_bg": "stems",          # "stems" = tách bỏ giọng gốc, giữ nhạc nền; "duck" = giảm nhỏ tiếng gốc
-    "auto_dub": False,          # True = tự lồng tiếng luôn, không cần bấm nút
     "prefer_ja_dub": True,      # video có lồng tiếng Nhật tự động của YouTube: True = tải bản tiếng Nhật, False = âm thanh gốc
     "make_subs": True,         # False = video đã có phụ đề sẵn: chỉ tải video để cắt, không lấy / dịch phụ đề
     # ---- phím tắt tự gán (trống = dùng phím mặc định)
@@ -393,7 +391,7 @@ def _caption(info, lang, required):
         return _fetch_json3(fmt, tries=1 if tr else 4, words=is_auto and not tr), is_auto
     except Exception as e:
         print(f"  [phu de {lang}] yt-dlp loi, thu duong khac:", str(e)[:100])
-    if tr:   # bản tự dịch bị chặn -> không thử đường 2 (cũng là bản tự dịch), để bên gọi tự dịch từ phụ đề gốc
+    if tr:   # bản tự dịch bị chặn -> không thử đường 2 (cũng là bản tự dịch), để bên gọi cho AI nghe / dịch
         if required:
             raise Blocked("phụ đề tự dịch bị YouTube chặn")
         return None, None
@@ -429,34 +427,6 @@ def youtube_subtitles_pair(info):
     return lines
 
 
-# ---------------------------------------------------------------- Phụ đề ngôn ngữ gốc -> Claude dịch Nhật + Việt
-# YouTube chặn phụ đề tự dịch (tlang) nhưng phụ đề gốc vẫn lấy được -> lấy bản gốc, ghép thành câu, Claude dịch.
-
-NO_SPACE_LANGS = ("ja", "zh", "th", "lo", "km", "my")
-
-
-def original_caption(info):
-    """(định dạng json3, mã ngôn ngữ, is_auto) của phụ đề NGÔN NGỮ GỐC (không phải bản YouTube tự dịch)."""
-    orig = (original_language(info) or "").split("-")[0]
-    subs, auto = info.get("subtitles") or {}, info.get("automatic_captions") or {}
-
-    def j3(tracks):
-        return next((f for f in tracks if f.get("ext") == "json3" and not is_translated(f)), None)
-    if orig:   # phụ đề người đăng tự làm, đúng ngôn ngữ gốc
-        for code, tracks in subs.items():
-            if code.split("-")[0] == orig and j3(tracks):
-                return j3(tracks), code, False
-    for code, tracks in auto.items():   # phụ đề tự động (nhận diện giọng nói) của ngôn ngữ gốc
-        if code.endswith("-orig") and j3(tracks):
-            return j3(tracks), code[:-5], True
-    if orig and orig in auto and j3(auto[orig]):
-        return j3(auto[orig]), orig, True
-    for code, tracks in subs.items():   # bất kỳ phụ đề người đăng làm
-        if j3(tracks):
-            return j3(tracks), code, False
-    return None, None, None
-
-
 def _tokens(data):
     """json3 -> [(giây, chữ, giây_kết_thúc|None)]: phụ đề tự động có mốc theo từng từ; phụ đề thường theo từng dòng."""
     out = []
@@ -469,123 +439,6 @@ def _tokens(data):
     return out
 
 
-def sentences(tokens, lang):
-    """Ghép từ / dòng phụ đề thành câu hoàn chỉnh (để dịch và lồng tiếng tự nhiên)."""
-    join = join_words if (lang or "").split("-")[0] in NO_SPACE_LANGS else " ".join
-    out, cur = [], []
-    clean = [(t, re.sub(r"\[[^\]]*\]|♪+", "", w).strip(), e) for t, w, e in tokens]
-    clean = [x for x in clean if x[1]]
-    for i, (t, w, e) in enumerate(clean):
-        nxt = clean[i + 1][0] if i + 1 < len(clean) else (e or t + 1.0)
-        cur.append((t, w, e))
-        dur = t - cur[0][0]
-        if w[-1] in ".?!。？！" or nxt - t > 1.2 or (dur > 10 and w[-1] in ",;:、，") or dur > 18:
-            end = e if e else t + 0.25 + 0.06 * len(w)
-            out.append({"start": round(cur[0][0], 2), "end": round(min(nxt, end) if nxt > t else end, 2),
-                        "src": join([x[1] for x in cur]).strip()})
-            cur = []
-    if cur:
-        out.append({"start": round(cur[0][0], 2), "end": round(cur[-1][2] or cur[-1][0] + 0.8, 2),
-                    "src": join([x[1] for x in cur]).strip()})
-    return [x for x in out if x["src"]]
-
-
-def original_sentences(info):
-    """Câu phụ đề ngôn ngữ gốc [{start, end, src}] và mã ngôn ngữ. ([], None) nếu video không có phụ đề nào."""
-    fmt, lang, _ = original_caption(info)
-    if not fmt:
-        return [], None
-    return sentences(_tokens(_fetch_json3_data(fmt)), lang), lang
-
-
-JAVI_PROMPT = """Bạn là biên dịch viên {kind} video YouTube sang tiếng Nhật và tiếng Việt.
-Mỗi dòng đầu vào: số thứ tự<TAB>{budget_col}câu gốc (phụ đề tự động, có thể sai chính tả hoặc bị cắt giữa câu).
-
-Với MỖI dòng, viết:
-1. Câu tiếng Nhật: văn nói tự nhiên của người dẫn video YouTube Nhật (です/ます nhẹ nhàng), dễ nghe, tránh kanji khó.{budget_rule}
-2. Câu tiếng Việt: dịch tự nhiên đúng ý câu tiếng Nhật vừa viết.
-- Câu gốc bị cắt giữa chừng: dựa vào dòng trước/sau để dịch cho liền mạch.
-- Tên riêng giữ phiên âm. Mỗi dòng vào đúng 1 dòng ra, cùng số thứ tự. Không gộp, không bỏ dòng.
-
-Đầu ra (chỉ đúng định dạng này, không thêm gì, KHÔNG chép lại số giới hạn ký tự):
-<số thứ tự><TAB><câu tiếng Nhật><TAB><câu tiếng Việt>"""
-
-
-def _javi_prompt(fit):
-    if fit:
-        return JAVI_PROMPT.format(kind="lồng tiếng", budget_col="GIỚI HẠN ký tự<TAB>",
-                                  budget_rule=" KHÔNG vượt giới hạn ký tự của dòng (đếm cả dấu câu) — câu dài thì lược "
-                                              "chi tiết phụ, giữ ý chính và giọng điệu, để đọc kịp trong thời gian của câu.")
-    return JAVI_PROMPT.format(kind="phụ đề", budget_col="", budget_rule="")
-
-
-def translate_ja_vi(lines, title, on_progress, cancel=None, fit=False, cps=6.7):
-    """Dịch lines[i]['src'] -> lines[i]['ja'] + ['vi'] bằng Claude (song song từng khúc, giữ phần đã dịch).
-    fit=True: mỗi câu tiếng Nhật ngắn vừa khoảng thời gian để lồng tiếng (cps = số ký tự giọng đọc nói được / giây)."""
-    n = len(lines)
-    for i, l in enumerate(lines):
-        nxt = lines[i + 1]["start"] if i + 1 < n else l["end"] + 1.0
-        l["budget"] = max(5, int(max(0.8, nxt - l["start"] - 0.1) * cps * 1.12))
-    todo = [i for i in range(n) if not l_ok(lines[i])]
-    size = 50
-    chunks = [todo[i:i + size] for i in range(0, len(todo), size)]
-    done = [0]
-    system = _javi_prompt(fit)
-
-    def ask(idxs):
-        first = idxs[0]
-        ctx = [lines[j]["src"] for j in range(max(0, first - 3), first)]
-        body = "\n".join(f"{i + 1}\t{lines[i]['budget']}\t{lines[i]['src']}" if fit else f"{i + 1}\t{lines[i]['src']}"
-                         for i in idxs)
-        prompt = (f"Tiêu đề video: {title}\n\n" if title else "") + \
-                 ("Ngữ cảnh trước (không cần dịch):\n" + "\n".join(ctx) + "\n\n" if ctx else "") + body
-        while True:
-            if cancel and cancel.is_set():
-                raise Stopped()
-            try:
-                text = _call_claude(prompt, cancel, system=system)
-                break
-            except LimitReached:
-                on_progress(None, "Hết hạn mức Claude tạm thời — tự thử lại sau 10 phút…")
-                if (cancel.wait(600) if cancel else time.sleep(600)):
-                    raise Stopped()
-        for ln in text.splitlines():
-            cols = [c.strip() for c in ln.strip().split("\t")]
-            m = re.match(r"\s*(\d+)\s*$", cols[0]) if cols else None
-            rest = [c for c in cols[1:] if c]
-            # Claude đôi khi chép lại cột "giới hạn ký tự" (chỉ có số) -> bỏ các cột số ở đầu
-            while len(rest) > 1 and re.fullmatch(r"\d+", rest[0]):
-                rest = rest[1:]
-            if m and rest and 1 <= int(m.group(1)) <= n and not re.fullmatch(r"\d+", rest[0]):
-                l = lines[int(m.group(1)) - 1]
-                l["ja"] = rest[0]
-                l["vi"] = rest[1] if len(rest) > 1 else l.get("vi", "")
-
-    def work(idxs):
-        ask(idxs)
-        done[0] += 1
-        on_progress(done[0] / max(1, len(chunks)) * 95, None)
-
-    with ThreadPoolExecutor(max_workers=SETTINGS["chunks_parallel_per_video"]) as ex:
-        for f in [ex.submit(work, ch) for ch in chunks]:
-            f.result()
-    miss = [i for i in range(n) if not l_ok(lines[i])]
-    if miss:   # lượt bù các câu Claude bỏ sót
-        for k in range(0, len(miss), size):
-            ask(miss[k:k + size])
-    for l in lines:
-        l.setdefault("ja", l.get("src", ""))
-        l.setdefault("vi", "")
-        if not l["ja"]:
-            l["ja"] = l["src"]
-    return lines
-
-
-def l_ok(l):
-    ja = (l.get("ja") or "").strip()
-    return bool(ja) and not ja.isdigit()
-
-
 END_MARKS = "。？！?!"
 _LAT = r"0-9A-Za-zÀ-ÖØ-öø-ÿ"
 _PIECE = re.compile(rf"[{_LAT}][{_LAT}'’.,\-%:;!?]*|[^\s{_LAT}]+?[。？！?!、]+|[^\s{_LAT}]+")
@@ -596,13 +449,6 @@ def _need_space(a, b):
     """Hai từ đứng cạnh nhau có cần dấu cách không: chỉ giữa 2 từ chữ Latin (tiếng Anh…), tiếng Nhật viết liền."""
     return bool(re.search(rf"[{_LAT}][\"'’.,\-%:;!?)]*$", a) and re.match(rf"[\"(]?[{_LAT}]", b)
                 and re.search(r"[^\W\d_]", a[-12:] + b[:12]))
-
-
-def join_words(words):
-    out = ""
-    for w in words:
-        out += (" " if out and _need_space(out, w) else "") + w
-    return out
 
 
 def _pieces(snips, keep_breaks):
@@ -911,8 +757,17 @@ Quy tắc:
 Định dạng đầu ra (chỉ đúng định dạng này, không thêm gì khác):
 <số thứ tự><TAB><bản dịch tiếng Việt>
 ...
+###NOTES
+<số thứ tự><TAB><chú thích tiếng Việt>
 ###TERMS
 <từ/cụm tiếng Nhật><TAB><cách dịch tiếng Việt><TAB><ghi chú ngắn>
+
+Phần ###NOTES (luôn phải có): người đọc là người Việt không rành nước Nhật, hay thấy "dịch đúng mà vẫn không hiểu". Dịch xong thì RÀ LẠI TỪNG DÒNG một lượt nữa, dòng nào có một trong các điều sau thì viết chú thích:
+- Tiếng lóng, từ mạng, từ giới trẻ có nghĩa riêng (推し, 陰キャ, 蛙化, 界隈, ワンチャン, メンヘラ…), kể cả khi đã dịch bằng từ Việt gần đúng.
+- Câu đùa: chơi chữ, đồng âm (nói rõ chữ nào nghe giống chữ nào), nói quá, bắt bẻ kiểu ツッコミ / ボケ, câu cửa miệng hay trò diễn của danh hài — nói vì sao buồn cười.
+- Người nổi tiếng, chương trình TV, nhân vật truyện, thương hiệu, địa danh, món ăn, lễ, thói quen bên Nhật mà phải biết mới hiểu câu nói.
+- Từ tiếng Nhật giữ phiên âm trong bản dịch (oshi, tsukkomi, menhera…).
+Bỏ qua: câu ai đọc cũng hiểu, từ cảm thán quen thuộc (やばい, マジ, めっちゃ, すごい…), giọng địa phương thông thường, câu chào hỏi, thứ người Việt đã biết (LINE, YouTube, Yahoo, đồng phục…), và chú thích chỉ diễn lại ý câu dịch. Mỗi điều chỉ chú thích ở dòng đầu tiên nó xuất hiện. Mỗi chú thích tối đa 25 từ, dễ hiểu. Không biết chắc, hoặc chữ có vẻ do máy nghe sai thì BỎ dòng đó — không viết kiểu "có thể là", "chưa rõ".
 
 Ở phần ###TERMS, liệt kê tối đa 5 mục ĐÁNG NHỚ LÂU DÀI để dịch các video khác cho thống nhất: tên riêng, thuật ngữ, tiếng lóng, từ mượn tiếng Anh, cách nói đặc trưng của người Nhật (VD: 〜っすね, ヤバい, お疲れ様です). Ghi chú là về CÁCH DÙNG chung (sắc thái, khi nào dùng), KHÔNG ghi chú về nội dung video này. Bỏ qua từ quá phổ thông. Không có thì để trống."""
 
@@ -1013,8 +868,11 @@ def _fmt(t):
     return f"{t // 60:02d}:{t % 60:02d}" if t < 3600 else f"{t // 3600}:{t % 3600 // 60:02d}:{t % 60:02d}"
 
 
+_GUESS_RE = re.compile(r"có thể (là|do|đang|đoán)|có vẻ là|có lẽ là|(không|chưa) (rõ|chắc)|nhận diện sai|máy ghi|đoán là", re.I)   # chú thích đoán mò -> bỏ
+
+
 def _translate_chunk(lines, idxs, title, cancel=None):
-    """Dịch các dòng có chỉ số idxs (0-based). Trả về ({số thứ tự: bản dịch}, [thuật ngữ])."""
+    """Dịch các dòng có chỉ số idxs (0-based). Trả về ({số thứ tự: bản dịch}, [thuật ngữ], {số thứ tự: chú thích tiếng lóng / câu đùa})."""
     first = idxs[0]
     ctx_idx = list(range(max(0, first - 6), first))
     if idxs != list(range(first, idxs[-1] + 1)):          # lượt dịch bù các dòng rời rạc
@@ -1030,21 +888,26 @@ def _translate_chunk(lines, idxs, title, cancel=None):
     prompt += "Hãy dịch các dòng sau:\n" + body
 
     want = {i + 1 for i in idxs}
-    got, terms = {}, []
+    got, terms, notes = {}, [], {}
     for attempt in range(2):
         text = _call_claude(prompt, cancel)
         main, _, terms_part = text.partition("###TERMS")
+        main, _, notes_part = main.partition("###NOTES")
         for ln in main.splitlines():
             m = re.match(r"\s*(\d+)\s*[\t|:.)]\s*(.*)", ln)
             if m and int(m.group(1)) in want and m.group(2).strip():
                 got[int(m.group(1))] = m.group(2).strip()
+        for ln in notes_part.splitlines():
+            m = re.match(r"\s*(\d+)\s*[\t|:.)]\s*(.*)", ln)
+            if m and int(m.group(1)) in want and len(m.group(2).strip()) > 3 and not _GUESS_RE.search(m.group(2)):
+                notes[int(m.group(1))] = m.group(2).strip()
         for ln in terms_part.splitlines():
             cols = [c.strip() for c in ln.split("\t")]
             if len(cols) >= 2 and cols[0] and cols[1]:
                 terms.append((cols[0], cols[1], cols[2] if len(cols) > 2 else ""))
         if len(got) >= len(want) * 0.8:
             break
-    return got, terms
+    return got, terms, notes
 
 
 def translate(lines, title, on_progress, cancel=None):
@@ -1062,7 +925,7 @@ def translate(lines, title, on_progress, cancel=None):
             if cancel and cancel.is_set():
                 raise Stopped()
             try:
-                got, terms = _translate_chunk(lines, idxs, title, cancel)
+                got, terms, notes = _translate_chunk(lines, idxs, title, cancel)
                 break
             except LimitReached:
                 on_progress(None, "Hết hạn mức Claude tạm thời — tự thử lại sau 10 phút…")
@@ -1072,6 +935,8 @@ def translate(lines, title, on_progress, cancel=None):
                     time.sleep(600)
         for num, vi in got.items():
             lines[num - 1]["vi"] = vi
+        for num, note in notes.items():
+            lines[num - 1]["note"] = note   # giao diện hiện 💡 dưới câu
         _remember_terms(terms)
 
     def work(idxs):
@@ -1094,41 +959,97 @@ def translate(lines, title, on_progress, cancel=None):
 # ---------------------------------------------------------------- Gợi ý tiêu đề tiếng Nhật
 
 TITLE_PROMPT = """Bạn là biên tập viên đặt tiêu đề video ngắn (TikTok / YouTube Shorts) cho khán giả Nhật Bản.
+Đầu vào: tên kênh YouTube đăng video, tiêu đề gốc (có thể ở ngôn ngữ bất kỳ) và vài câu thoại đầu video (phụ đề máy nghe, có thể sai chữ).
 
-Nhiệm vụ: từ tiêu đề gốc của video (có thể ở ngôn ngữ bất kỳ) và vài câu thoại đầu video (tiếng Nhật), hãy viết 3 tiêu đề
-tiếng Nhật tự nhiên, bắt mắt, đúng kiểu tiêu đề video Nhật (ngắn gọn 15–30 ký tự, có thể dùng 【】, ？, ！, số liệu, gây tò mò),
-mỗi tiêu đề một hướng khác nhau (ví dụ: gây sốc / tò mò, nêu sự việc, câu hỏi). Không bịa thông tin không có trong tiêu đề gốc
-hoặc lời thoại. Dưới mỗi tiêu đề kèm bản dịch tiếng Việt tự nhiên của chính tiêu đề tiếng Nhật đó.
+BƯỚC 1 — Tìm người nổi tiếng XUẤT HIỆN hoặc ĐƯỢC NHẮC TỚI làm chủ đề trong video (danh hài, diễn viên, ca sĩ, idol, vận động viên, YouTuber lớn, doanh nhân, người của công chúng…).
+- Xem cả tên kênh: kênh mang tên người đó (viết bằng chữ Latin cũng tính, vd "Nakata Atsuhiko Channel" là kênh của 中田敦彦) thì người đó thường là người nói trong video.
+- Chỉ ghi người mà nhiều khán giả Nhật đọc tên là biết, và bạn biết chắc là ai. Người thường, gia đình quay vlog, kênh nhỏ, nhân vật bạn không biết: KHÔNG ghi. Tối đa 2 người, người hút khách nhất đứng trước.
+- Phần "họ là ai" chỉ ghi điều biết chắc: nghề, nhóm / cặp hài, thành tích. Vận động viên thì chỉ ghi môn thể thao, TUYỆT ĐỐI KHÔNG ghi tên đội / câu lạc bộ (người chơi chuyển đội, hoặc chỉ là khách mời trên kênh của đội khác).
 
-Định dạng đầu ra (đúng 3 dòng, không thêm gì khác):
+BƯỚC 2 — Viết 3 tiêu đề tiếng Nhật tự nhiên, đúng kiểu tiêu đề video Nhật, mỗi tiêu đề một hướng khác nhau, có thể dùng 【】, ？, ！, …, số liệu.
+- NẾU CÓ người nổi tiếng: CẢ 3 tiêu đề đều có tên người đó, viết đúng cách gọi khán giả Nhật nhận ra ngay (vd 里崎智也, ダイアン津田, ひろゆき), đặt ở đầu hoặc gần đầu. Ngắn gọn 15–28 ký tự, đọc lướt là hiểu ai đang làm gì. Giật gân, khơi tò mò để người xem ở lại; ít nhất 2 trong 3 tiêu đề là câu hỏi / nghi vấn chưa cho biết đáp án (vd 【里崎智也が採点】2026年の助っ人外国人、当たりは誰？).
+- NẾU KHÔNG có: ngắn gọn 15–30 ký tự, mỗi tiêu đề một hướng (gây sốc / tò mò, nêu sự việc, câu hỏi).
+- Giật gân nhưng phải đúng sự thật: không bịa sự việc, không gán cho người thật lời nói, hành động, scandal không có trong tiêu đề gốc hoặc lời thoại. Chỉ dùng 「…」 khi chép nguyên văn câu có trong lời thoại.
+- Con số (giá, tuổi, số lượng) lấy đúng theo tiêu đề gốc.
+Dưới mỗi tiêu đề kèm bản dịch tiếng Việt tự nhiên của chính tiêu đề đó.
+
+Định dạng đầu ra (đúng định dạng này, không thêm gì khác; không có người nổi tiếng thì để trống phần ###PEOPLE):
+###PEOPLE
+<tên dùng trong tiêu đề><TAB><chữ chỉ người đó, chép Y NGUYÊN từ đầu vào><TAB><họ là ai, tiếng Việt, tối đa 12 từ>
+###TITLES
 <tiêu đề tiếng Nhật 1><TAB><dịch tiếng Việt 1>
 <tiêu đề tiếng Nhật 2><TAB><dịch tiếng Việt 2>
 <tiêu đề tiếng Nhật 3><TAB><dịch tiếng Việt 3>"""
 
 
-def suggest_titles(title, lines, cancel=None):
-    """3 gợi ý tiêu đề tiếng Nhật + dịch Việt -> [{ja, vi}]. Dựa trên tiêu đề gốc và ~20 câu thoại đầu video."""
-    sample = "\n".join((l.get("ja") or "").strip() for l in (lines or [])[:20] if (l.get("ja") or "").strip())
-    prompt = f"Tiêu đề gốc của video: {title or '(không có)'}\n\n"
-    if sample:
-        prompt += "Vài câu thoại đầu video (tiếng Nhật):\n" + sample[:1500] + "\n\n"
-    prompt += "Hãy viết 3 tiêu đề tiếng Nhật kèm dịch tiếng Việt theo đúng định dạng."
+def _parse_titles(text):
     out = []
+    for ln in text.splitlines():
+        cols = [c.strip() for c in re.split(r"\t| {2,}|\s*[|｜]\s*", ln.strip()) if c.strip()]
+        cols = [re.sub(r"^\d+[.)、]\s*", "", c) for c in cols]
+        if len(cols) >= 2 and cols[0]:
+            out.append({"ja": cols[0], "vi": cols[1]})
+        elif len(cols) == 1 and out and not out[-1]["vi"]:   # dịch Việt ở dòng dưới
+            out[-1]["vi"] = cols[0]
+        elif len(cols) == 1 and re.search(r"[぀-ヿ一-鿿]", cols[0]):
+            out.append({"ja": cols[0], "vi": ""})
+    return [o for o in out if o["ja"]][:3]
+
+
+def _flat(s):
+    # NFKC: có tiêu đề YouTube gõ dấu ゛゜ tách rời (は + ゛) -> gộp lại mới so được
+    return re.sub(r"[\s・･]+", "", unicodedata.normalize("NFKC", s or "")).lower()
+
+
+def _parse_people(text, source):
+    """[{name, seen, who}] — chỉ giữ người có tên thật sự nằm trong tiêu đề / tên kênh / lời thoại (chống bịa tên)."""
+    out, src = [], _flat(source)
+    for ln in text.splitlines():
+        cols = [c.strip() for c in ln.strip().split("\t")]
+        if len(cols) >= 3 and cols[0] and len(_flat(cols[1])) > 1 and _flat(cols[1]) in src:
+            out.append({"name": cols[0], "seen": cols[1], "who": cols[2]})
+    return out[:2]
+
+
+def _has_name(ja, people):
+    return any(_flat(p["name"]) in _flat(ja) or _flat(p["seen"]) in _flat(ja) for p in people)
+
+
+def _fake_quote(ja, source):
+    """Tiêu đề có câu trong 「」 mà không nằm trong tiêu đề gốc / lời thoại -> gán lời cho người thật, không dùng."""
+    return any(_flat(q).strip("。、！？!?…") not in _flat(source) for q in re.findall("「(.+?)」", ja))
+
+
+def suggest_titles(title, lines, cancel=None, channel=""):
+    """3 gợi ý tiêu đề tiếng Nhật + dịch Việt, dựa trên tên kênh, tiêu đề gốc và ~20 câu thoại đầu video.
+    -> ([{ja, vi}], [{name, seen, who}]): có người nổi tiếng thì cả 3 tiêu đề phải mang tên họ (thiếu -> nhờ viết lại 1 lần)."""
+    sample = "\n".join((l.get("ja") or "").strip() for l in (lines or [])[:20] if (l.get("ja") or "").strip())[:1500]
+    prompt = (f"Tên kênh YouTube: {channel}\n" if channel else "") + f"Tiêu đề gốc của video: {title or '(không có)'}\n\n"
+    if sample:
+        prompt += "Vài câu thoại đầu video (tiếng Nhật):\n" + sample + "\n\n"
+    prompt += "Hãy làm bước 1, rồi viết 3 tiêu đề tiếng Nhật kèm dịch tiếng Việt theo đúng định dạng."
+    source = f"{channel}\n{title}\n{sample}"
+    best, extra = ([], [], -1), ""
     for attempt in range(2):
-        text = _call_claude(prompt, cancel, system=TITLE_PROMPT)
-        out = []
-        for ln in text.splitlines():
-            cols = [c.strip() for c in re.split(r"\t| {2,}|\s*[|｜]\s*", ln.strip()) if c.strip()]
-            cols = [re.sub(r"^\d+[.)、]\s*", "", c) for c in cols]
-            if len(cols) >= 2 and cols[0]:
-                out.append({"ja": cols[0], "vi": cols[1]})
-            elif len(cols) == 1 and out and not out[-1]["vi"]:   # dịch Việt ở dòng dưới
-                out[-1]["vi"] = cols[0]
-            elif len(cols) == 1 and re.search(r"[぀-ヿ一-鿿]", cols[0]):
-                out.append({"ja": cols[0], "vi": ""})
-        out = [o for o in out if o["ja"]][:3]
-        if len(out) >= 2:
+        try:
+            text = _call_claude(prompt + extra, cancel, system=TITLE_PROMPT)
+        except Exception:
+            if best[0]:   # lượt viết lại bị lỗi / hết hạn mức -> vẫn dùng bản đầu
+                break
+            raise
+        head, sep, tail = text.partition("###TITLES")
+        ideas = _parse_titles(tail if sep else head.replace("###PEOPLE", ""))
+        ideas = [o for o in ideas if not _fake_quote(o["ja"], source)]
+        people = _parse_people(head, source) if sep else []
+        named = sum(_has_name(o["ja"], people) for o in ideas)
+        score = len(ideas) * 10 + named
+        if score > best[2]:
+            best = (ideas, people, score)
+        if len(ideas) == 3 and (not people or named == 3):
             break
-    if not out:
+        extra = "\n\nLưu ý: lần trước chưa đạt. Phải đủ 3 tiêu đề, không dùng 「」 cho câu không có nguyên văn trong lời thoại."
+        if people:
+            extra += " CẢ 3 tiêu đề phải có tên " + " hoặc ".join(p["name"] for p in people) + "."
+    if not best[0]:
         raise UserError("Claude không trả về gợi ý tiêu đề. Thử lại sau.")
-    return out
+    return best[0], best[1]
