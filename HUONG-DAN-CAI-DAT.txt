@@ -90,6 +90,13 @@ BƯỚC 3 — Chia part (giống hệt tool cũ)
     + Chưa chọn part nào -> [ tạo part mới. Bấm Esc để bỏ chọn part đang chọn.
 - Phím Delete: xoá part đang chọn. Part đã tách nhiều khúc mà đang chọn 1 khúc thì chỉ xoá khúc đó.
   Ctrl+Z lấy lại được. File part đã xuất không bị xoá.
+- Ô KÍNH LÚP dưới cùng cột bên trái video = "Gợi ý đoạn hay": bấm "Tìm đoạn hay" thì Claude đọc phụ đề, tóm tắt video
+  và chọn các đoạn đáng cắt (tối đa 10), tool tự đặt thành part trên timeline (có dấu ✨), kéo / cắt / tách / xoá như part thường.
+    + Chỉ tốn lượt Claude khi bấm nút. Kết quả lưu theo video, mở lại không tốn thêm. Không tự xuất.
+    + Bấm thẻ -> nhảy tới part đó và hiện vì sao hay, câu đắt nhất, người xem cần biết trước điều gì.
+    + Timeline đã có part thì tool hỏi: Thêm vào / Thay part chưa xuất / Hủy. Part đã xuất không bị đụng tới. Ctrl+Z bỏ hết gợi ý.
+    + Thẻ báo "Cần nghe lại" = phụ đề chỗ đó lệch giờ (vài chữ kéo nhiều giây, hoặc nhiều câu dồn 1 giây) -> nghe lại rồi chỉnh tay.
+    + Công tắc trên cửa sổ chỉ ẩn / hiện gợi ý và dấu ✨, không xoá part.
 - title1, màu hộp, chữ trắng/đen, font, cỡ khung: như cũ.
 - Màu khung tiêu đề nhớ RIÊNG TỪNG KÊNH: đổi màu ở 1 video thì các video mới của kênh đó mở ra là màu ấy, không lẫn
   sang kênh khác. Video đã lưu / đã xuất trước đó giữ nguyên màu của nó. Kênh mới tinh thì dùng màu gần nhất.

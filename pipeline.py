@@ -817,8 +817,8 @@ def _run_claude(cmd, prompt, env, cancel):
                 raise RuntimeError("Claude trả lời quá lâu")
 
 
-def _call_claude(prompt, cancel=None, system=None):
-    cmd = [find_claude(), "-p", "--model", SETTINGS["claude_model"], "--effort", SETTINGS["claude_effort"],
+def _call_claude(prompt, cancel=None, system=None, effort=None):
+    cmd = [find_claude(), "-p", "--model", SETTINGS["claude_model"], "--effort", effort or SETTINGS["claude_effort"],
            "--output-format", "json", "--tools", "", "--no-session-persistence",
            "--strict-mcp-config", "--disable-slash-commands", "--system-prompt", system or SYSTEM_PROMPT]
     # Bỏ các biến ANTHROPIC_* (vd API key) để luôn dùng gói Claude đã đăng nhập, không phát sinh phí API

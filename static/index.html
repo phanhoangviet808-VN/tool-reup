@@ -7,7 +7,7 @@
 <link rel="icon" href="/favicon.ico">
 <style>
   /* 1 màu nhấn (đỏ) trên nền xám trung tính; màu khác chỉ dùng để phân biệt part 1/2/3 và 4 thẻ chỉnh */
-  :root { color-scheme: dark; --cText: #ff7a6b; --cVideo: #7cc4ff; --cSub: #f2c65f; --cHide: #bba8ff;
+  :root { color-scheme: dark; --cText: #ff7a6b; --cVideo: #7cc4ff; --cSub: #f2c65f; --cHide: #bba8ff; --cFind: #7fc8c8;
     --bg: #131313; --panel: #1c1c1c; --panel2: #272727; --border: #373737; --line: #2b2b2b; --off: #525252;
     --text: #fff; --muted: #e6e6e6; --accent: #d73c43; --onacc: #fff; --accent2: #fff;
     --ok: #7fcb9c; --warn: #dcc383; --bad: #fca5a5; --active: #303030; --sel: #282828; --jp: #fff;
@@ -293,6 +293,13 @@ body.dang #quitBtn { margin-left: auto; }
   .seg .ord { position: absolute; top: -13px; font: 700 10px/12px system-ui; font-style: normal; color: #0b0d11; background: #fff;
     border-radius: 6px; padding: 0 4px; pointer-events: none; }
   .seg .ord.sel { background: #facc15; }
+  .seg .spk { position: absolute; right: 9px; top: 0; font: normal 11px/13px "Segoe UI Emoji", sans-serif; pointer-events: none; z-index: 1; }   /* ✨ part do gợi ý đoạn hay tạo */
+  /* part ghép khúc ở xa: các khúc là khối riêng, khoảng giữa chỉ là nét đứt để part khác nằm ở đó vẫn thấy và bấm được */
+  .seg.far, .seg.far.cur { background: none; border-color: transparent; box-shadow: none; pointer-events: none; }
+  .seg .pc { position: absolute; top: 0; bottom: 0; border-radius: 5px; border: 1px solid var(--c); background: color-mix(in srgb, var(--c) 55%, transparent); pointer-events: auto; }
+  .seg.far.cur .pc { background: color-mix(in srgb, var(--c) 80%, transparent); box-shadow: inset 0 0 0 2px #fff; }
+  .seg.far .h { pointer-events: auto; }
+  .seg .gap.thru { top: 14px; bottom: auto; height: 0; border-top: 2px dashed var(--c); background: none; }
   /* đoạn cắt bỏ hẳn khỏi video: gạch đỏ phủ cả chiều cao timeline; chỉ mép và × bấm được (còn lại bấm xuyên để tua / kéo part) */
   .rmseg { position: absolute; top: 0; bottom: 0; z-index: 3; pointer-events: none; border-left: 2px solid #ef4444; border-right: 2px solid #ef4444;
     background: repeating-linear-gradient(135deg, rgba(239,68,68,.55) 0 6px, rgba(20,22,28,.75) 6px 12px); }
@@ -390,6 +397,7 @@ body.dang #quitBtn { margin-left: auto; }
   /* Kiểu hiển thị: 4 thẻ, mỗi lúc mở một. --c = màu gạch dưới khi chưa mở, --d = màu đậm trên khung sáng */
   [data-ks=text] { --c: var(--cText); --d: #94190f; } [data-ks=video] { --c: var(--cVideo); --d: #124f8c; }
   [data-ks=sub] { --c: var(--cSub); --d: #6f4200; } [data-ks=hide] { --c: var(--cHide); --d: #4f36a8; }
+  [data-ks=find] { --c: var(--cFind); --d: #155e63; }
   .ks-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
   .ks-tab { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: center; text-align: left; background:
     var(--panel2); border: 1px solid var(--border); border-radius: 12px 12px 0 0; padding: 9px 12px; color: var(--text); font: inherit; cursor: pointer;
@@ -505,6 +513,30 @@ body.dang #quitBtn { margin-left: auto; }
   .ks-wh .ks-st { position: relative; right: auto; top: auto; transform: none; color: #fff !important; padding: 4px; }
   .ks-wh button { width: 32px; height: 32px; border: 0; border-radius: 8px; background: #fff3; color: #fff; font-size: 15px; cursor: pointer; }
   .ks-wh button:hover { background: #fff5; }
+  /* 🔎 Gợi ý đoạn hay: chỉ có ở dạng cửa sổ */
+  .ks-pane.fd { max-height: min(680px, calc(100vh - 16px)); font-size: 14px; }
+  .fd [hidden] { display: none !important; }
+  .fdtop { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+  .fdtop .fdgo, .fdc .fdput, .fdall { background: var(--d); border-color: var(--d); color: #fff; font-weight: 600; }
+  .fdtop .fdlen { display: flex; gap: 4px; align-items: center; margin-left: auto; white-space: nowrap; }
+  .fdtop input { width: 46px; text-align: center; border: 1px solid var(--border); border-radius: 7px; background: #fff; color: var(--text); padding: 5px 2px; font: inherit;
+    appearance: textfield; -moz-appearance: textfield; }
+  .fdtop input::-webkit-inner-spin-button { display: none; }
+  .fdmsg { margin-top: 10px; display: flex; gap: 8px; align-items: center; justify-content: space-between; line-height: 1.4; }
+  .fdmsg.bad { color: #9c1c12; }
+  .fdsum { margin: 12px 0 0; padding: 0 0 0 16px; line-height: 1.45; } .fdsum li { margin-bottom: 3px; }
+  .fdodd { margin: 10px 0 0; color: #7a3c00; font-size: 13px; line-height: 1.5; }
+  .fdodd a { color: inherit; cursor: pointer; text-decoration: underline; font-variant-numeric: tabular-nums; }
+  .fdlist { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .fdc { border: 1px solid var(--border); border-left: 5px solid var(--pc); border-radius: 10px; background: var(--panel2); cursor: pointer; padding: 8px 10px; line-height: 1.4; }
+  .fdc:hover { border-color: var(--d); border-left-color: var(--pc); }
+  .fdc.cur { box-shadow: 0 0 0 2px var(--d); background: #fff; }
+  .fdc.gone { --pc: #a9a9a9; opacity: .8; }
+  .fdc .r1 { display: flex; gap: 8px; align-items: center; font-variant-numeric: tabular-nums; }
+  .fdc .r1 b { white-space: nowrap; } .fdc .r1 span { color: var(--muted); font-size: 13px; } .fdc .r1 em { margin-left: auto; font-style: normal; font-weight: 700; color: var(--d); white-space: nowrap; }
+  .fdc .lis { color: #7a3c00; font-size: 13px; font-weight: 600; }
+  .fdc .fdx { border-top: 1px solid var(--border); margin-top: 8px; padding-top: 8px; display: grid; gap: 8px; font-size: 13px; }
+  .fdc .fdx b { display: block; color: var(--d); font-size: 12px; } .fdc .fdx .ja { display: block; font-family: "Meiryo", "Yu Gothic UI", sans-serif; }
   .ks-ph { background: var(--pane); color: #232425; border: 1px solid var(--paneB); border-radius: 0 0 14px 14px; padding: 14px 20px; margin-top: -1px;
     display: flex; gap: 12px; align-items: center; font-size: 14px; }
   .ks-ph button { border: 1px solid var(--paneB); background: #fbfbfb; color: #232425; border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
@@ -716,6 +748,14 @@ body.dang #quitBtn { margin-left: auto; }
     <button class="btn" style="background:var(--panel2)" id="hkClose">Đóng</button><button class="btn s1" id="hkSave">Lưu</button></div>
 </div></div>
 
+<div class="modal" id="hayModal" hidden><div class="mbox" role="dialog" aria-labelledby="hayT">
+  <b id="hayT">✨ Đặt đoạn gợi ý lên timeline</b>
+  <p class="ht" style="margin:4px 0"></p>
+  <p class="mh" style="font-size:13px">Part đã xuất luôn được giữ nguyên. Bấm Hủy thì gợi ý vẫn nằm trong cửa sổ, đặt sau cũng được.</p>
+  <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:10px">
+    <button class="tbtn" data-m="no">Hủy</button><button class="tbtn" data-m="replace">Thay part chưa xuất</button><button class="tbtn main" style="font-size:13px;padding:8px 16px" data-m="add">Thêm vào</button></div>
+</div></div>
+
 <script src="/icons.js"></script>
 <script>
 // tool đang mở còn là bản cũ (chưa có /icons.js): vẫn chạy bình thường, chỉ hiện ký hiệu thay cho hình
@@ -814,7 +854,10 @@ function syncClips(c) {
   if (c.clips.length === 1) delete c.clips;   // còn 1 đoạn liền = part thường
   c._s = c.start; c._e = c.end;
 }
-const cutOut = c => ({ start: c.start, end: c.end, ...(c.clips ? { clips: c.clips.map(x => [...x]) } : {}) });
+const cutOut = c => ({ start: c.start, end: c.end, ...(c.clips ? { clips: c.clips.map(x => [...x]) } : {}), ...(c.hl ? { hl: c.hl } : {}) });   // hl = thẻ gợi ý đoạn hay tạo ra part này
+const inClips = (c, t) => c.end != null && clipsOf(c).some(([a, b]) => t >= a - 0.05 && t < b);   // giây t có thật sự nằm trong part không (không tính khúc đã bỏ ở giữa)
+// 2 part dùng chung bao nhiêu giây video (part ghép khúc ở xa chỉ tính các khúc của nó)
+const overlapOf = (c, d) => clipsOf(c).reduce((s, [a, b]) => s + clipsOf(d).reduce((u, [x, y]) => u + Math.max(0, Math.min(b, y) - Math.max(a, x)), 0), 0);
 function frameNorm(f) {
   f = { ...FRAME0, ...(f || {}) };
   const r4 = v => Math.round(+v * 10000) / 10000;
@@ -828,7 +871,8 @@ const slider = (name, attr, min, max, step, unit = "", title = "") => { const [,
   return `<div class="ks-r" title="${title}"><span>${name}</span><div class="ks-sl"><input type="range" data-${k}="${v}" min="${min}" max="${max}" step="${step}" aria-label="${name}">
     <output><span data-${k === "s" ? "v" : "sv"}="${v}"></span>${unit}</output></div></div>`; };
 
-const KS_TABS = [["text", "Chữ", ""], ["video", "Video và nền", "film"], ["sub", "Phụ đề Nhật", "sub"], ["hide", "Che phụ đề gốc", "mask"]];   // thẻ: mã, tên, hình
+const KS_TABS = [["text", "Chữ", ""], ["video", "Video và nền", "film"], ["sub", "Phụ đề Nhật", "sub"], ["hide", "Che phụ đề gốc", "mask"],
+  ["find", "Gợi ý đoạn hay", "search"]];   // thẻ: mã, tên, hình ("find" chỉ có cửa sổ nhỏ, ô nằm dưới cùng cột bên trái video)
 /* ô nổi (cửa sổ chỉnh nhỏ, ảnh xem trước thu nhỏ): kéo bằng `grip`, luôn nằm trong màn hình, nhớ chỗ cho lần sau */
 class Floater {
   constructor(el, grip, key, cls, start) {
@@ -984,6 +1028,13 @@ class TikTok {
                     <button class="tbtn mini cve" title="Kết thúc đoạn che đang làm tại vị trí đang xem">Cuối tại đây ⟧</button></div>
                     <div class="cvlist"></div><p class="ks-note">Khối xám trên cùng timeline là đoạn che, kéo để dời, kéo mép để chỉnh.</p></div></section>
               </div></div>
+            <div class="ks-pane fd" data-ks="find" hidden><input type="checkbox" class="fdon" aria-label="Bật tắt gợi ý đoạn hay" hidden>
+              <div class="fdoff ks-off">Đang tắt. Part trên timeline và kết quả đã lưu vẫn còn nguyên, gạt công tắc ở trên để hiện lại.</div>
+              <div class="fdbody">
+                <div class="fdtop"><button class="tbtn fdgo" title="Nhờ Claude đọc phụ đề và chọn đoạn hay (mỗi lần bấm tốn 1 lượt Claude)">Tìm đoạn hay</button>
+                  <span class="fdlen" title="Độ dài mỗi đoạn, tính theo giây của video gốc">Dài <input type="number" class="fdmin" value="70" min="10" max="899" aria-label="Độ dài tối thiểu (giây)"> – <input
+                    type="number" class="fdmax" value="120" min="11" max="900" aria-label="Độ dài tối đa (giây)"> giây</span></div>
+                <div class="fdmsg" hidden></div><div class="fdres" hidden></div></div></div>
           </div>
           <div>
             <p class="step">Các part</p>
@@ -1169,6 +1220,24 @@ class TikTok {
     q(".cve").onclick = () => { if (!this.v.player) return; const t = Math.round(this.v.player.getTime() * 10) / 10;
       const r = this.cover.ranges[this._cvCur ?? this.cover.ranges.length - 1];
       if (r && t > r[0]) { r[1] = t; this.setCover({ mode: "ranges" }); } else this.say("Bấm ⟦ Đầu tại đây trước, rồi tới chỗ sub gốc hết mới bấm Cuối tại đây ⟧."); };
+    /* --- 🔎 gợi ý đoạn hay --- */
+    const fd = q(".fd"), fq = s => fd.querySelector(s);
+    Object.assign(this.el, { fd, fdon: fq(".fdon"), fdgo: fq(".fdgo"), fdmin: fq(".fdmin"), fdmax: fq(".fdmax"), fdmsg: fq(".fdmsg"), fdres: fq(".fdres") });
+    this.findOn = true; try { this.findOn = localStorage.getItem("tt-find") !== "0";
+      const l = JSON.parse(localStorage.getItem("tt-findlen")); if (l) [this.el.fdmin.value, this.el.fdmax.value] = l; } catch {}
+    this.el.fdon.checked = this.findOn;
+    this.el.fdon.onchange = () => { this.findOn = this.el.fdon.checked; try { localStorage.setItem("tt-find", this.findOn ? 1 : 0); } catch {}
+      this.renderTabs(); this.render(); this.drawTimeline(); };
+    this.el.fdgo.onclick = () => this.findStart();
+    for (const i of [this.el.fdmin, this.el.fdmax]) { i.onkeydown = e => { if (e.key === "Enter" || e.key === "Escape") i.blur(); };
+      i.onchange = () => { try { localStorage.setItem("tt-findlen", JSON.stringify([this.el.fdmin.value, this.el.fdmax.value])); } catch {} }; }
+    this.el.fdmsg.onclick = e => { if (e.target.closest(".fdstop")) fetch(`/api/jobs/${this.job.id}/highlights/stop`, { method: "POST" });
+      if (e.target.closest(".fdsubs")) setSubs(this.job.id, true); };
+    this.el.fdres.onclick = e => { const a = e.target.closest("[data-t]"); if (a) { if (this.v.player) this.v.player.seek(+a.dataset.t); return; }
+      if (e.target.closest(".fdall")) { this.placeHay(this.hay.items, true); return; }
+      const b = e.target.closest(".fdc"); if (!b || !this.hay) return;
+      const it = this.hay.items.find(x => x.id === b.dataset.id); if (!it) return;
+      if (e.target.closest(".fdput")) this.placeHay([it]); else this.pickHay(it); };
     /* --- gợi ý tiêu đề --- */
     this.el.ideaRe.onclick = () => this.loadIdeas(true);
     this.el.ideas.onclick = e => { const b = e.target.closest(".idea"); if (!b) return;
@@ -1274,11 +1343,13 @@ class TikTok {
     this.frame = { ...FRAME0, ...(job.frame || {}) }; this.toggleFrameEdit(false);
     this.resetHistory();   // mỗi video có lịch sử quay lại riêng
     clearTimeout(this._it);
+    this.hay = job.highlights || null; this.hayRun = job.tt_hl || ""; this.hayBusy = false; this.hayMsg = ""; this._hayOpen = null; this._hayCur = null;
+    this.renderHay(); this.pollHay();   // chỉ hỏi kết quả đã lưu, không gọi Claude
     if (IDEA_READY.includes(job.status) || (job.lines || []).length) this.loadIdeas(false);
   }
 
   /* ----- ↶ Quay lại / ↷ Làm lại (Ctrl+Z / Ctrl+Y): chụp trạng thái bảng cắt part mỗi lần có thay đổi ----- */
-  snap() { return JSON.stringify({ cuts: this.cuts.map(c => [c.start, c.end, c.clips || null]), bank: this.bank, cur: this.cuts.indexOf(this.cur),
+  snap() { return JSON.stringify({ cuts: this.cuts.map(c => [c.start, c.end, c.clips || null, c.hl || null]), bank: this.bank, cur: this.cuts.indexOf(this.cur),
     first: this.el.first.value, t1: this.el.t1.value, style: this.style, sub: this.sub, cover: this.cover, frame: this.frame,
     removed: this.removed }); }
   resetHistory() { this.undoStack = []; this.redoStack = []; this._last = this.snap(); this._lastTyping = 0; this.renderUndo(); }
@@ -1299,7 +1370,7 @@ class TikTok {
   restore(s) {
     const o = JSON.parse(s); this._restoring = true;
     try {
-      this.cuts = o.cuts.map(([a, b, cl]) => { const x = { start: a, end: b, ...(cl ? { clips: cl.map(y => [...y]) } : {}) };
+      this.cuts = o.cuts.map(([a, b, cl, hl]) => { const x = { start: a, end: b, ...(cl ? { clips: cl.map(y => [...y]) } : {}), ...(hl ? { hl } : {}) };
         x._s = x.start; x._e = x.end; return x; });
       this.bank = o.bank; this.cur = this.cuts[o.cur] || null; this.selClip = -1;
       this.removed = normRm(o.removed); this.rmA = null;
@@ -1448,7 +1519,7 @@ class TikTok {
     // chưa nhận được cài đặt chung (ttInfo) thì chưa gửi kiểu chữ, kẻo lưu đè kiểu mặc định lên kiểu đã chọn
     const id = this.job.id, body = JSON.stringify({ title1: this.el.t1.value, first: this.first(),
       style: ttInfo ? this.style : undefined, box0: this.box0, sub_style: ttInfo ? this.sub : undefined, cover: this.cover, frame: this.frame,
-      cuts: this.cuts.map(cutOut), bank: this.bank, removed: this.removed || [],
+      cuts: this.cuts.map(cutOut), hl: this.hayRun || "", bank: this.bank, removed: this.removed || [],
       pos: this.v.player && this.v.player.getTime() > 0 && !this.v._resumeAt ? this.v.player.getTime() : undefined });
     this._st = setTimeout(() => fetch(`/api/jobs/${id}/tiktok-draft`, { method: "POST",
       headers: { "Content-Type": "application/json" }, body }), 500);
@@ -1472,17 +1543,20 @@ class TikTok {
 
   /* ----- thẻ Kiểu hiển thị ----- */
   pane(k) { return this.el.box.querySelector(`.ks-pane[data-ks="${k}"]`); }
-  winSwitch() { return this.win === "sub" ? this.el.subon : this.win === "hide" ? this.el.cvon : null; }
+  winSwitch() { return this.win === "sub" ? this.el.subon : this.win === "hide" ? this.el.cvon : this.win === "find" ? this.el.fdon : null; }
   // cửa sổ chỉnh nhỏ: khung của thẻ k nổi lên trên trang, dùng chung mọi nút với thẻ phía dưới
   openWin(k) {
-    this.closeWin(); this.showPane(k); this.win = k;
-    const p = this.pane(k), wh = this.el.wh;
+    const find = k === "find";   // không có thẻ bên dưới -> không đổi thẻ đang mở ở đó
+    this.closeWin(); if (!find) this.showPane(k); this.win = k;
+    const p = this.pane(k), wh = this.el.wh; p.hidden = false;
+    wh.querySelector(".ks-st").title = find ? "Hiện / ẩn gợi ý và dấu ✨ (không xoá part, không xoá kết quả)" : "Bật / tắt cho video này";
+    if (find) this.renderHay();
     wh.querySelector("b").textContent = KS_TABS.find(x => x[0] === k)[1]; wh.querySelector(".ks-st").hidden = !this.winSwitch();
-    p.prepend(wh); p.classList.add("win"); this.el.ksPh.hidden = false; this.renderTabs(); this.winPos.show();
+    p.prepend(wh); p.classList.add("win"); this.el.ksPh.hidden = find; this.renderTabs(); this.winPos.show();
   }
   closeWin() {
     if (!this.win) return;
-    const p = this.pane(this.win); this.win = null;
+    const p = this.pane(this.win); if (this.win === "find") p.hidden = true; this.win = null;
     p.classList.remove("win"); p.style.left = p.style.top = ""; this.el.wh.remove(); this.el.ksPh.hidden = true; this.renderTabs();
   }
   // ảnh xem trước: thu nhỏ thành ô nổi / đưa về chỗ cũ (nhớ cho lần mở sau)
@@ -1496,7 +1570,7 @@ class TikTok {
   }
   showPane(p) {
     if (this.win && this.win !== p) this.closeWin();
-    const all = [...this.el.box.querySelectorAll(".ks-pane")]; if (!all.some(x => x.dataset.ks === p)) p = "text";
+    const all = [...this.el.box.querySelectorAll(".ks-pane")]; if (p === "find" || !all.some(x => x.dataset.ks === p)) p = "text";
     all.forEach(x => { x.hidden = x.dataset.ks !== p; });
     this.el.box.querySelectorAll(".ks-tab").forEach(b => b.setAttribute("aria-selected", b.dataset.ks === p));
     this.el.box.querySelectorAll(".pvhit").forEach(b => b.classList.toggle("hot", b.dataset.ks === p));
@@ -1510,7 +1584,7 @@ class TikTok {
     q(".ks-svideo").textContent = `phóng ${this.vzoom()}% · nền ${s.bg === "blur" ? "mờ" : "đen"}${this.el.frOff && !this.el.frOff.hidden ? " · đã cắt mép" : ""}`;
     const ws = this.winSwitch(); if (ws) this.el.wh.querySelector("input").checked = ws.checked;
     this.el.side.querySelectorAll("[data-ks]").forEach(b => { const k = b.dataset.ks; b.classList.toggle("on", this.win === k);
-      b.classList.toggle("live", k === "sub" ? this.el.subon.checked : k === "hide" && this.el.cvon.checked); });
+      b.classList.toggle("live", k === "sub" ? this.el.subon.checked : k === "hide" ? this.el.cvon.checked : k === "find" && this.findOn); });
     this.el.box.querySelectorAll(".ks-st").forEach(l => { l.querySelector("span").textContent = l.querySelector("input").checked ? "Bật" : "Tắt"; });
     q(".boxrow").hidden = !on;
     q(".subgap").hidden = !["over", "below"].includes(this.sub.pos); q(".subfree").hidden = this.sub.pos !== "free";
@@ -1640,7 +1714,7 @@ class TikTok {
       const playT = this.v.player ? this.v.player.getTime() || 0 : 0;
       const t = this.v.player && this.v.isPlaying() ? playT : this._pvAt != null ? this._pvAt : (c ? c.start + 2 : playT || 60);
       // số パート = part chứa khung hình đang xem; không nằm trong part nào thì theo part đang chọn
-      const inCut = this.cuts.find(x => x.end != null && t >= x.start - 0.05 && t < x.end);
+      const inCut = this.cuts.find(x => inClips(x, t)) || this.cuts.find(x => x.end != null && t >= x.start - 0.05 && t < x.end);
       const n = inCut ? this.num(inCut) : c ? this.num(c) : this.first();
       const s = this.style, title = this.el.t1.value;
       const qs = Object.entries(s).map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&") + "&title1=" + encodeURIComponent(title);
@@ -1699,7 +1773,7 @@ class TikTok {
         (tự đặt cuối sau ${esc(this.el.deflen.value)} giây, kéo khối màu trên timeline để chỉnh) — hoặc bấm ⟦ ⟧ ở câu phụ đề.</td></tr>`;
     } else {
       this.el.body.innerHTML = ico(this.cuts.map((c, i) => `<tr data-i="${i}" class="${c === this.cur ? "cur" : ""}" style="--c:${this.color(c)}">
-        <td class="pn" title="Bấm để chọn part này và phát từ đầu đoạn"><span class="pill">パート${this.num(c)}</span></td>
+        <td class="pn" title="Bấm để chọn part này và phát từ đầu đoạn"><span class="pill">パート${this.num(c)}</span>${this.spark(c) ? ` <span title="Part do gợi ý đoạn hay tạo">✨</span>` : ""}</td>
         <td><input type="text" data-i="${i}" data-k="start" value="${fmtC(c.start)}"></td>
         <td><input type="text" data-i="${i}" data-k="end" value="${fmtC(c.end)}" placeholder="Shift+${i + 1}"></td>
         <td class="len"></td>
@@ -1729,7 +1803,8 @@ class TikTok {
       if (c.end == null) warns.push(`パート${n}: chưa có điểm cuối.`);
       else if (c.end <= c.start) warns.push(`パート${n}: điểm cuối phải sau điểm đầu.`);
       if (dlen && c.end > dlen + 0.5) warns.push(`パート${n}: vượt quá độ dài video (${fmt(dlen)}) — sẽ cắt tới hết video.`);
-      const nx = this.cuts[i + 1]; if (nx && c.end != null && c.end > nx.start + 0.05) warns.push(`パート${n} và パート${n + 1} chồng lên nhau ${dur(c.end - nx.start)}.`); });
+      if (c.end != null) for (const d of this.cuts.slice(i + 1)) { const o = d.end != null ? overlapOf(c, d) : 0;
+        if (o > 0.05) warns.push(`パート${n} và パート${this.num(d)} chồng lên nhau ${dur(o)}.`); } });
     setT(this.el.warns, [this.msg, ...warns].filter(Boolean).join("\n"));
     const ready = this.cuts.filter(c => c.end != null && c.end > c.start);
     const busy = c => { const p = this.partFor(c); return p && ["queued", "rendering"].includes(p.status); };
@@ -1834,7 +1909,7 @@ class TikTok {
   splitAt(t) {
     t = Math.round(t * 10) / 10;
     const inside = x => x.end != null && t > x.start + 0.2 && t < x.end - 0.2;
-    const c = this.cur && inside(this.cur) ? this.cur : this.cuts.find(inside);
+    const c = this.cur && inside(this.cur) ? this.cur : this.cuts.find(x => inside(x) && inClips(x, t)) || this.cuts.find(inside);
     if (!c) { this.say("Đưa vạch phát vào giữa 1 part rồi mới tách được"); return false; }
     const cl = clipsOf(c).map(x => [...x]), k = cl.findIndex(([a, b]) => t > a + 0.2 && t < b - 0.2);
     if (k < 0) { this.say(`Chỗ ${fmtC(t)} nằm trong khúc đã bỏ / quá sát mép đoạn — không tách được`); return false; }
@@ -1915,7 +1990,7 @@ class TikTok {
     this.el.zl.textContent = (this.zoom < 10 ? this.zoom.toFixed(this.zoom % 1 ? 1 : 0) : Math.round(this.zoom)) + "×";
     this.el.inner.style.width = (this.el.track.clientWidth * this.zoom) + "px";
     const hist = this.history().map(p => `<div class="seg old" style="left:${p.start * pps}px;width:${Math.max(2, (p.end - p.start) * pps)}px"
-      title="パート${p.n} đã xuất ${esc(p.day || "")}"><span>${this.segText(p.n, this.doneLen(p), (p.end - p.start) * pps)}</span></div>`).join("");
+      title="パート${p.n} đã xuất ${esc(p.day || "")}">${this.spark(p) ? `<em class="spk">✨</em>` : ""}<span>${this.segText(p.n, this.doneLen(p), (p.end - p.start) * pps)}</span></div>`).join("");
     const cvs = this.cover.on && this.cover.mode === "ranges" ? this.cover.ranges.map((r, i) => `<div class="cvseg" data-r="${i}"
       style="left:${r[0] * pps}px;width:${Math.max(6, (r[1] - r[0]) * pps)}px" title="Che sub gốc ${fmtC(r[0])} → ${fmtC(r[1])}"><i class="h l" data-h="start"></i><i class="h r" data-h="end"></i></div>`).join("") : "";
     // đoạn đã cắt bỏ khỏi video: khối gạch đỏ phủ cả chiều cao, kéo 2 mép để chỉnh, × để lấy lại
@@ -1925,18 +2000,21 @@ class TikTok {
       + (this.rmA != null ? `<div class="rmmark" style="left:${this.rmA * pps}px" title="Đầu đoạn cắt bỏ ${fmtC(this.rmA)}"></div>` : "");
     this.el.segs.innerHTML = cvs + hist + this.cuts.map((c, i) => { const end = c.end ?? c.start + 1;
       // khúc đã bỏ trong part: gạch chéo xám; nhiều đoạn: số thứ tự PHÁT của từng đoạn (đổi thứ tự thì thấy ngay)
-      const gaps = gapsOf(c, this.removed).map(([a, b]) => `<b class="gap" style="left:${(a - c.start) * pps}px;width:${Math.max(2, (b - a) * pps)}px"
+      const gs = gapsOf(c, this.removed), thru = ([a, b]) => this.cuts.some(d => d !== c && d.end != null && d.start < b && d.end > a), far = !!c.clips && gs.some(thru);
+      const main = far ? clipsOf(c).reduce((m, x) => x[1] - x[0] > m[1] - m[0] ? x : m) : null;   // tên part nằm ở khúc dài nhất
+      const gaps = (far ? c.clips.map(([a, b]) => `<u class="pc" style="left:${(a - c.start) * pps}px;width:${Math.max(3, (b - a) * pps)}px"></u>`).join("") : "") + gs.map(([a, b]) => `<b class="gap ${far && thru([a, b]) ? "thru" : ""}" style="left:${(a - c.start) * pps}px;width:${Math.max(2, (b - a) * pps)}px"
         title="Đã bỏ ${fmtC(a)} → ${fmtC(b)}"></b>`).join("");
       const ords = c.clips ? c.clips.map(([a, b], k) => `<em class="ord ${c === this.cur && k === this.selClip ? "sel" : ""}"
         style="left:${(a - c.start) * pps + 2}px">${k + 1}</em>`).join("") : "";
-      return `<div class="seg ${c === this.cur ? "cur" : ""}" data-i="${i}" style="left:${c.start * pps}px;width:${Math.max(6, (end - c.start) * pps)}px;--c:${this.color(c)}"
+      return `<div class="seg ${c === this.cur ? "cur" : ""} ${far ? "far" : ""}" data-i="${i}" style="left:${c.start * pps}px;width:${Math.max(6, (end - c.start) * pps)}px;--c:${this.color(c)}"
         title="パート${this.num(c)}: ${fmtC(c.start)} → ${fmtC(c.end)} · kéo giữa để dời, kéo 2 mép để chỉnh">
-        ${gaps}${ords}<i class="h l" data-h="start"></i><span>${this.segText(this.num(c), this.realLen(c), (end - c.start) * pps)}</span><i class="h r" data-h="end"></i></div>`; }).join("") + rms;
+        ${gaps}${ords}<i class="h l" data-h="start"></i>${this.spark(c) ? `<em class="spk">✨</em>` : ""}<span ${far ? `style="position:absolute;left:${(main[0] - c.start) * pps + 10}px"` : ""}>${
+          this.segText(this.num(c), this.realLen(c), (far ? main[1] - main[0] : end - c.start) * pps)}</span><i class="h r" data-h="end"></i></div>`; }).join("") + rms;
     const cb = this.el.tl.querySelector(".rmbtn");
     if (cb) { cb.classList.toggle("on", this.rmA != null);
       setT(cb, this.rmA != null ? "✂ Kết thúc cắt bỏ tại đây" : "✂ Cắt bỏ đoạn");
       this.el.tl.querySelector(".rmcancel").hidden = this.rmA == null; }
-    this.renderClips(); this.renderLens();
+    this.renderClips(); this.renderLens(); this.renderHay();
     this.drawCanvas(); this.tick();
   }
 
@@ -2014,12 +2092,14 @@ class TikTok {
     const s0 = c && c.start, wasPlaying = this.v.isPlaying(); if (mode !== "seek" && wasPlaying) this.v.pause();
     this.drag = true; this.el.inner.setPointerCapture(e.pointerId);
     const P = this.v.player, scrub = t => (P.scrub || P.peek)(t);
-    let raf = 0;   // vẽ lại timeline tối đa 1 lần mỗi khung hình màn hình (chuột có thể báo >100 lần/giây)
+    let moved = false, raf = 0;   // vẽ lại timeline tối đa 1 lần mỗi khung hình màn hình (chuột có thể báo >100 lần/giây)
     const redraw = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; this.drawTimeline(); this.renderInfo(); }); };
     const move = ev => {
       const t = Math.round(tAt(ev) * 10) / 10;
       // tua nhẹ: player tự giữ chỗ mới nhất, tua xong chỗ trước mới nhảy -> không dồn lệnh, không đứng hình
       if (mode === "seek") { scrub(t); this.el.ph.style.left = t * this.pps() + "px"; return; }
+      if (!moved && ev.clientX === e.clientX) { scrub(mode === "end" ? c.end ?? c.start : c.start); return; }   // mới bấm, chưa kéo -> giữ nguyên giờ của part
+      moved = true;
       if (mode === "start") c.start = Math.min(t, (c.end ?? t + 1) - 1);
       else if (mode === "end") c.end = Math.max(t, c.start + 1);
       else { c.start = Math.max(0, Math.min(this.duration() - len, Math.round((t - off) * 10) / 10)); c.end = c.end == null ? null : Math.round((c.start + len) * 10) / 10; }
@@ -2038,6 +2118,91 @@ class TikTok {
     };
     this.el.inner.addEventListener("pointermove", move); this.el.inner.addEventListener("pointerup", up);
     move(e);
+  }
+
+  /* ----- 🔎 Gợi ý đoạn hay: Claude chọn đoạn (theo số câu phụ đề), tool đặt thành part thường trên timeline ----- */
+  spark(c) { return this.findOn && !!c.hl; }
+  // chỉ gọi khi người dùng bấm "Tìm đoạn hay"
+  async findStart() {
+    if (!this.job || this.hayBusy) return;
+    const id = this.job.id;
+    this.hayMsg = ""; this.hayBusy = true; this.renderHay();
+    const r = await postJson(`/api/jobs/${id}/highlights`, { min: +this.el.fdmin.value, max: +this.el.fdmax.value });
+    if (this.job && this.job.id === id) this.gotHay(r);
+  }
+  async pollHay() {
+    const id = this.job.id, r = await fetch(`/api/jobs/${id}/highlights`).then(r => r.ok ? r.json() : null).catch(() => null);
+    if (r && this.job && this.job.id === id) this.gotHay(r);
+  }
+  gotHay(r) {
+    clearTimeout(this._hayT); this.hayBusy = !!r.busy; this.hayMsg = r.error || r.msg || ""; this.hayNoSubs = !!r.no_subs;
+    if (r.result) this.hay = r.result;
+    this.renderHay();
+    if (this.hayBusy) this._hayT = setTimeout(() => this.pollHay(), 2000);
+    else if (this.hay && this.hay.run !== this.hayRun) this.newHay();
+  }
+  // có kết quả mới: tự đặt lên timeline 1 lần; timeline đã có part thì hỏi trước
+  newHay() {
+    if (this.drag) { this._hayT = setTimeout(() => this.newHay(), 500); return; }   // đang kéo part: chờ thả chuột
+    this.hayRun = this.hay.run;
+    if (this.hay.items.length) this.placeHay(this.hay.items, true); else this.save();
+  }
+  hayCut(id) { return this.cuts.find(c => c.hl === id); }
+  // part đã gửi xuất và chưa sửa gì -> không đụng tới
+  isOut(c) { const p = this.partFor(c); return !!p && (["queued", "rendering"].includes(p.status) || this.sameCut(c, p)); }
+  async placeHay(items, ask) {
+    const id = this.job.id, tag = `${items.length} đoạn gợi ý`; let mode = "add";
+    items = items.filter(it => !this.hayCut(it.id)); if (!items.length) return;
+    const out = this.cuts.filter(c => this.isOut(c)).length + this.history().length, draft = this.cuts.filter(c => !this.partFor(c)).length;
+    if (ask && (this.cuts.length || out)) {
+      mode = await askHay(`Timeline đang có ${this.cuts.length - this.cuts.filter(c => this.isOut(c)).length + out} part` + (out ? ` (${out} part đã xuất)` : "") + `. Đặt ${tag} thế nào?`, draft);
+      if (!this.job || this.job.id !== id) return;
+      if (mode === "no") { this.save(); this.renderHay(); return; }
+    }
+    // part đã xuất giữ nguyên số và file: chuyển thành khối xám "đã xuất", các part còn lại đánh số tiếp sau đó
+    let keep = this.cuts.filter(c => !this.isOut(c)); if (mode === "replace") keep = keep.filter(c => this.partFor(c));
+    const top = Math.max(0, ...this.parts.filter(p => ["done", "queued", "rendering"].includes(p.status)).map(p => p.n));
+    this.el.first.value = Math.max(this.first(), top + 1);
+    const add = items.map(it => ({ start: Math.min(...it.clips.map(x => x[0])), end: Math.max(...it.clips.map(x => x[1])), hl: it.id, ...(it.clips.length > 1 ? { clips: it.clips.map(x => [...x]) } : {}) }));
+    this.cuts = [...keep, ...add]; this.cur = null; this.selClip = -1; this.bank = 0;
+    this.changed();
+    toast(`Đã đặt ${items.length} đoạn gợi ý lên timeline. Ctrl+Z để bỏ`);
+  }
+  // bấm thẻ: nhảy tới + chọn đúng part, mở thêm chi tiết (bấm lại thì thu gọn)
+  pickHay(it) {
+    const c = this.hayCut(it.id), same = this._hayOpen === it.id; this._hayOpen = same && (!c || c === this.cur) ? null : it.id;
+    if (c) { this.cur = c; this.selClip = -1; this._hayCur = c; this.render(); this.paintLines(); }
+    if (this.v.player) this.v.player.peek((c ? clipsOf(c) : it.clips)[0][0]);
+    this.drawTimeline();
+  }
+  renderHay() {
+    if (!this.el.fd || this.win !== "find") return;
+    const el = this.el, on = this.findOn, h = this.hay, has = !!h && h.items.length > 0;
+    el.fd.querySelector(".fdoff").hidden = on; el.fd.querySelector(".fdbody").hidden = !on;
+    setT(el.fdgo, h ? "↻ Gợi ý lại" : "Tìm đoạn hay"); el.fdgo.disabled = !!this.hayBusy;
+    const msg = this.hayBusy ? `<span>⏳ Đang đọc phụ đề…</span><button class="tbtn mini fdstop">⏹ Dừng</button>`
+      : this.hayMsg ? `<span>${esc(this.hayMsg)}</span>` + (this.hayNoSubs && this.job && this.job.no_subs ? `<button class="tbtn mini fdsubs">Tạo phụ đề</button>` : "") : "";
+    el.fdmsg.hidden = !msg; el.fdmsg.classList.toggle("bad", !this.hayBusy);
+    if (msg !== this._hayM) el.fdmsg.innerHTML = ico(this._hayM = msg);
+    const rng = cl => cl.length > 3 ? `${fmt(cl[0][0])}–${fmt(cl[cl.length - 1][1])} · ${cl.length} khúc` : cl.map(([a, b]) => `${fmt(a)}–${fmt(b)}`).join(" + ");
+    const odd = cl => h.odd.filter(([a, b]) => cl.some(([x, y]) => Math.min(b, y) - Math.max(a, x) > 0.3));
+    const old = has ? this.history() : [];
+    const card = it => { const c = this.hayCut(it.id), p = !c && old.find(x => x.hl === it.id), cl = c ? clipsOf(c) : p ? clipsOf(p) : it.clips, op = this._hayOpen === it.id, od = odd(cl);
+      return `<div class="fdc ${c && c === this.cur ? "cur" : ""} ${c ? "" : "gone"}" data-id="${it.id}" style="${c ? `--pc:${this.color(c)}` : ""}">
+        <div class="r1"><b>${c ? "パート" + this.num(c) : p ? `パート${p.n} · đã xuất` : "Chưa đặt"}</b><span>${rng(cl)}</span><em title="Điểm hay Claude chấm">${it.score}/10</em></div>
+        <div>${esc(it.what)}</div>${od.length ? `<div class="lis">⚠ Cần nghe lại: phụ đề ${od.map(([a, b]) => `${fmt(a)}–${fmt(b)}`).join(", ")} có thể lệch giờ</div>` : ""}
+        ${op ? `<div class="fdx"><div><b>Vì sao hay</b>${esc(it.why)}</div>${it.ja ? `<div><b>Câu đắt nhất</b><span class="ja">${esc(it.ja)}</span>${esc(it.vi)}</div>` : ""}
+          <div><b>Cần biết trước</b>${esc(it.know || "Không cần")}</div><div><b>Độ dài</b>${dur(cl.reduce((s, [a, b]) => s + b - a, 0))} video gốc${cl.length > 1 ? `, ghép ${cl.length} khúc` : ""}</div></div>` : ""}
+        ${c || p ? "" : `<button class="tbtn mini fdput" style="margin-top:6px">＋ Đặt lên timeline</button>`}</div>`; };
+    const html = !h ? "" : (h.sum.length ? `<ul class="fdsum">${h.sum.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : "")
+      + (h.odd.length ? `<div class="fdodd">⚠ Phụ đề có chỗ lệch giờ, bấm để nghe lại: ${h.odd.map(([a, b]) => `<a data-t="${a}">${fmt(a)}–${fmt(b)}</a>`).join(", ")}</div>` : "")
+      + (has ? (h.items.length > 1 && !h.items.some(it => this.hayCut(it.id) || old.some(x => x.hl === it.id)) ? `<button class="tbtn mini fdall" style="margin-top:12px">＋ Đặt cả ${h.items.length} đoạn lên timeline</button>` : "")
+        + `<div class="fdlist">${h.items.map(card).join("")}</div>` : `<div class="fdmsg">Không thấy đoạn nào đủ hay trong video này.</div>`);
+    if (html !== this._hayHtml) { const y = el.fd.scrollTop; el.fdres.innerHTML = ico(this._hayHtml = html); el.fd.scrollTop = y; this.winPos.show(); }
+    el.fdres.hidden = !html;
+    // chọn part trên timeline -> cuộn tới thẻ của part đó (chỉ cuộn trong cửa sổ)
+    if (this.cur !== this._hayCur) { this._hayCur = this.cur; const k = el.fdres.querySelector(".fdc.cur");
+      if (k) { const t = k.offsetTop - 60, b = k.offsetTop + k.offsetHeight + 10; if (t < el.fd.scrollTop) el.fd.scrollTop = t; else if (b > el.fd.scrollTop + el.fd.clientHeight) el.fd.scrollTop = b - el.fd.clientHeight; } }
   }
 
   // gọi mỗi 2 giây từ poll(): cập nhật trạng thái xuất mà không vẽ lại ô đang gõ
@@ -2202,7 +2367,7 @@ function runAction(id, v, combo) {
 
 // Phím tắt chung: gửi cho khung xem đang mở
 document.addEventListener("keydown", e => {
-  if (!$("hkModal").hidden || onDang()) return;   // đang mở ô cài đặt phím tắt / ở thẻ Đăng TikTok
+  if (!$("hkModal").hidden || !$("hayModal").hidden || onDang()) return;   // đang mở ô cài đặt phím tắt / ở thẻ Đăng TikTok
   const tg = e.target && e.target.closest ? e.target : null;
   if (tg && tg.closest("input:not([type=range]):not([type=checkbox]), textarea, select, [contenteditable]")) return;
   const combo = comboOf(e); if (!combo) return;
@@ -2237,7 +2402,7 @@ $("hkList").onclick = e => {
 };
 // Esc: huỷ đánh dấu cắt bỏ đoạn đang dở; không có thì bỏ chọn khúc / part đang chọn
 document.addEventListener("keydown", e => {
-  if (e.code !== "Escape" || !$("hkModal").hidden) return;
+  if (e.code !== "Escape" || !$("hkModal").hidden || !$("hayModal").hidden) return;
   if (viewers.some(v => v.tt && v.tt.cutCancel())) { e.preventDefault(); return; }
   if (onDang() || e.repeat || document.fullscreenElement || e.target.closest?.("input:not([type=range]):not([type=checkbox]), textarea, select")) return;
   const v = activeViewer || viewers[0]; if (v && v.openId && v.tt.deselect()) kbToast("Escape", v.tt.cur ? "Đã bỏ chọn khúc" : "Đã bỏ chọn part");
@@ -2276,9 +2441,10 @@ class Viewer {
       <div class="viewer-head"><b>🎬 Khung xem</b>
         <span class="vt">—</span></div>
       <div class="work">
-        <div class="side" hidden><div class="ksq">${KS_TABS.map(([k, name, ic]) => `<button data-ks="${k}" title="${name}: mở cửa sổ chỉnh nhỏ, khỏi kéo xuống">${ic ? icon(ic) : `<span class="T">T</span>`}</button>`).join("")}
+        <div class="side" hidden><div class="ksq">${KS_TABS.filter(x => x[0] !== "find").map(([k, name, ic]) => `<button data-ks="${k}" title="${name}: mở cửa sổ chỉnh nhỏ, khỏi kéo xuống">${ic ? icon(ic) : `<span class="T">T</span>`}</button>`).join("")}
             <button class="pvq" title="Ảnh xem trước: thu nhỏ, kéo đi đâu cũng được">${icon("pip")}</button>
-            <button class="tagq" title="Chép sẵn hashtag tiếng Nhật để dán vào TikTok" aria-label="Chép hashtag tiếng Nhật">#</button></div>
+            <button class="tagq" title="Chép sẵn hashtag tiếng Nhật để dán vào TikTok" aria-label="Chép hashtag tiếng Nhật">#</button>
+            <button data-ks="find" title="Gợi ý đoạn hay" aria-label="Gợi ý đoạn hay">${icon("search") || "🔎"}</button></div>
           <div class="sidec"><label class="dlen" title="Bấm phím 1 / 2 / 3 (hoặc ⟦ ở câu phụ đề): part tự dài ngần này giây của video gốc. Sửa số là dùng luôn, nhớ cho lần sau">
               <span>Tự cắt</span><span><input type="number" class="deflen" min="0" value="40" aria-label="Số giây tự cắt cho mỗi part"> giây</span></label>
             <div class="lens" hidden></div></div></div>
@@ -2888,6 +3054,19 @@ async function setSubs(id, on) {
   else toast(on ? "Đang tạo phụ đề cho video…" : "Đã bỏ qua phụ đề — cắt part được luôn");
   await poll();
   viewers.forEach(v => { if (v.openId === id) v.open(id, true); });
+}
+
+// timeline đã có part: hỏi cách đặt các đoạn gợi ý -> "add" / "replace" / "no"
+function askHay(text, draft) {
+  const m = $("hayModal"), q = s => m.querySelector(s);
+  q(".ht").textContent = text; q("[data-m=replace]").disabled = !draft; q("[data-m=replace]").textContent = draft ? `Thay ${draft} part chưa xuất` : "Thay part chưa xuất";
+  m.hidden = false; q("[data-m=add]").focus();
+  return new Promise(res => {
+    const done = v => { m.hidden = true; m.onclick = null; removeEventListener("keydown", esc2, true); res(v); };
+    const esc2 = e => { if (e.code === "Escape") { e.preventDefault(); e.stopPropagation(); done("no"); } };
+    addEventListener("keydown", esc2, true);
+    m.onclick = e => { const b = e.target.closest("[data-m]"); if (b) done(b.dataset.m); };
+  });
 }
 
 // bad = thông báo lỗi (đỏ). Cùng 1 nội dung đang hiện rồi thì không hiện chồng thêm.

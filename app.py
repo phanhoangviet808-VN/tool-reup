@@ -19,6 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from flask import Flask, abort, jsonify, request, send_file, send_from_directory
 
+import doan_hay
 import pipeline as P
 import tiktok as T
 import vpn
@@ -761,7 +762,7 @@ def last_used(job):
 
 def _busy(job):
     return (job["status"] not in FINISHED or job.get("dl_status") in ("queued", "downloading")
-            or job["id"] in proxy_busy or job["id"] in title_busy
+            or job["id"] in proxy_busy or job["id"] in title_busy or job["id"] in hay_busy
             or any(p["status"] in ("queued", "rendering") for p in job.get("parts") or []))
 
 
@@ -1286,7 +1287,8 @@ def create_parts(jid):
         part = {"pid": uuid.uuid4().hex[:10], "n": n, "start": round(s, 2), "end": round(e, 2), "clips": clips,
                 "title1": title1, "style": style, "sub_style": sub_style, "cover": cover, "frame": vframe,
                 "status": "queued", "progress": 0, "message": "Chờ xuất…",
-                "file": part_out_path(job, n, title1), "created": time.time(), "day": time.strftime("%d-%m")}
+                "file": part_out_path(job, n, title1), "created": time.time(), "day": time.strftime("%d-%m"),
+                "hl": str(c.get("hl") or "")[:40] or None}   # hl = part lấy từ thẻ gợi ý đoạn hay nào
         old = posted.get(n)
         part["posted"] = bool(old and abs(old["start"] - part["start"]) < 0.05 and abs(old["end"] - part["end"]) < 0.05
                               and (old.get("clips") or None) == (clips or None))
@@ -1352,6 +1354,67 @@ def title_ideas(jid):
     return jsonify(ideas=ideas or [], people=job.get("title_people") or [], busy=busy, error="" if busy else err)
 
 
+hay_busy = {}   # id video đang tìm đoạn hay -> tín hiệu "đã bấm Dừng"
+hay_msg = {}    # id video -> câu báo của lần tìm gần nhất (lỗi / đã dừng)
+
+
+def run_highlights(job, lo, hi, cancel):
+    jid, msg = job["id"], ""
+    try:
+        try:
+            length = T.probe(video_path(job))[3] if video_path(job) else 0
+        except Exception:
+            length = 0
+        res = doan_hay.suggest(job.get("title"), list(job.get("lines") or []), lo, hi, length or job.get("duration") or 0,
+                               job.get("removed"), cancel)
+        with lock:
+            job["highlights"] = res
+        if jid in jobs:   # video bị xoá khỏi danh sách giữa chừng -> không ghi lại file
+            save(job)
+    except P.Stopped:
+        msg = "Đã dừng tìm đoạn hay."
+    except P.LimitReached:
+        msg = "Hết hạn mức Claude tạm thời, thử lại sau ít phút."
+    except P.UserError as e:
+        msg = str(e)
+    except Exception as e:
+        traceback.print_exc()
+        msg = "Không tìm được đoạn hay: " + str(e)[:200]
+    finally:
+        hay_msg[jid] = msg
+        hay_busy.pop(jid, None)
+
+
+@app.route("/api/jobs/<jid>/highlights", methods=["GET", "POST"])
+def highlights(jid):
+    """Gợi ý đoạn hay. GET: xem đang chạy chưa + kết quả đã lưu (không gọi Claude). POST {min, max}: nhờ Claude tìm."""
+    job = jobs.get(jid) or abort(404)
+    if request.method == "POST" and jid not in hay_busy:
+        body = request.get_json(force=True, silent=True) or {}
+        if job["status"] not in FINISHED:
+            return jsonify(error="Phụ đề đang được tạo, chờ xong rồi bấm lại."), 400
+        if not any((l.get("ja") or l.get("src") or "").strip() for l in job.get("lines") or []):
+            return jsonify(error="Video này chưa có phụ đề. Cần tạo phụ đề trước rồi mới tìm đoạn hay được.", no_subs=True), 400
+        try:
+            lo, hi = int(float(body.get("min") or 0)), int(float(body.get("max") or 0))
+        except (TypeError, ValueError):
+            lo = hi = 0
+        if not 10 <= lo < hi <= 900:
+            return jsonify(error="Độ dài chưa đúng: tối thiểu từ 10 giây, tối đa phải lớn hơn tối thiểu (không quá 900)."), 400
+        hay_busy[jid] = cancel = threading.Event()
+        hay_msg.pop(jid, None)
+        executor_io.submit(run_highlights, job, lo, hi, cancel)
+    busy = jid in hay_busy
+    return jsonify(busy=busy, msg="" if busy else hay_msg.get(jid, ""), result=job.get("highlights"))
+
+
+@app.post("/api/jobs/<jid>/highlights/stop")
+def stop_highlights(jid):
+    if jid in hay_busy:
+        hay_busy[jid].set()
+    return jsonify(ok=True)
+
+
 @app.post("/api/jobs/<jid>/tiktok-draft")
 def tiktok_draft(jid):
     """Ghi nhớ title1, kiểu chữ và danh sách đoạn đang soạn -> mở lại video vẫn còn."""
@@ -1385,6 +1448,8 @@ def tiktok_draft(jid):
                 job["tt_pos"] = round(max(0.0, float(body["pos"])), 1)
             except (TypeError, ValueError):
                 pass
+        if body.get("hl") is not None:
+            job["tt_hl"] = str(body["hl"])[:40]   # lượt gợi ý đoạn hay đã đặt lên timeline (hoặc đã bấm Hủy)
         if job["tt_cuts"] and not job.get("channel") and P.SETTINGS.get("channel"):
             job["channel"] = P.SETTINGS["channel"]   # đang chọn đoạn cắt cho kênh đang làm
     save(job)
