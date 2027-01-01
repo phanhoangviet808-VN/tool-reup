@@ -95,6 +95,7 @@ BƯỚC 3 — Chia part (giống hệt tool cũ)
     + Chỉ tốn lượt Claude khi bấm nút. Kết quả lưu theo video, mở lại không tốn thêm. Không tự xuất.
     + Bấm thẻ -> nhảy tới part đó và hiện vì sao hay, câu đắt nhất, người xem cần biết trước điều gì.
     + Timeline đã có part thì tool hỏi: Thêm vào / Thay part chưa xuất / Hủy. Part đã xuất không bị đụng tới. Ctrl+Z bỏ hết gợi ý.
+    + Các đoạn gợi ý lồng vào nhau thì tool gộp thành 1 part (part đó có thể dài hơn mức tối đa).
     + Thẻ báo "Cần nghe lại" = phụ đề chỗ đó lệch giờ (vài chữ kéo nhiều giây, hoặc nhiều câu dồn 1 giây) -> nghe lại rồi chỉnh tay.
     + Công tắc trên cửa sổ chỉ ẩn / hiện gợi ý và dấu ✨, không xoá part.
 - title1, màu hộp, chữ trắng/đen, font, cỡ khung: như cũ.

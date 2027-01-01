@@ -861,6 +861,25 @@ const cutOut = c => ({ start: c.start, end: c.end, ...(c.clips ? { clips: c.clip
 // khúc chính = khúc dài nhất. Số part xếp theo khúc chính: part có khúc bối cảnh ở xa phía trước không chen số vào giữa các part khác
 const mainClip = c => clipsOf(c).reduce((m, x) => x[1] - x[0] > m[1] - m[0] ? x : m);
 const byMain = (a, b) => mainClip(a)[0] - mainClip(b)[0] || a.start - b.start;
+/* Đoạn GỢI Ý lồng vào nhau (1 đoạn nằm lọt trong / nằm giữa 2 khúc của đoạn kia) -> gộp hết vào đoạn bao nó, thành 1 part.
+   Các khúc xếp theo thời gian, sát nhau thì liền làm 1. Part cắt tay không bị gộp. */
+const spanOf = cl => [Math.min(...cl.map(x => x[0])), Math.max(...cl.map(x => x[1]))];
+const isNested = (p, q) => { const [a, b] = spanOf(p), [x, y] = spanOf(q);
+  return Math.min(b, y) - Math.max(a, x) > 0.5 && (p.length > 1 || q.length > 1 || (a <= x + 0.05 && b >= y - 0.05) || (x <= a + 0.05 && y >= b - 0.05)); };
+const joinClips = (p, q) => [...p, ...q].map(x => [...x]).sort((a, b) => a[0] - b[0]).reduce((o, x) => { const l = o[o.length - 1];
+  if (l && x[0] - l[1] <= 1) l[1] = Math.max(l[1], x[1]); else o.push(x); return o; }, []);
+function foldNested(list, join) {   // join(đoạn bao ngoài, đoạn nằm trong) -> đoạn đã gộp
+  const out = [...list], len = c => { const [a, b] = spanOf(clipsOf(c)); return b - a; };
+  for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) if (isNested(clipsOf(out[i]), clipsOf(out[j]))) {
+    const [p, q] = len(out[i]) >= len(out[j]) ? [out[i], out[j]] : [out[j], out[i]];
+    out[i] = join(p, q); out.splice(j, 1); i = -1; break; }
+  return out;
+}
+const foldCuts = cuts => { const hl = cuts.filter(c => c.hl && c.end != null);
+  return [...cuts.filter(c => !hl.includes(c)), ...foldNested(hl, (p, q) => { const cl = joinClips(clipsOf(p), clipsOf(q)), [a, b] = spanOf(cl);
+    const c = { start: a, end: b, hl: p.hl, ...(cl.length > 1 ? { clips: cl } : {}) }; syncClips(c); return c; })]; };
+const foldHay = h => h && { ...h, items: foldNested(h.items, (p, q) => ({ ...p, clips: joinClips(p.clips, q.clips), score: Math.max(p.score, q.score),
+  ids: [...(p.ids || [p.id]), ...(q.ids || [q.id])], sub: [...(p.sub || []), q.what, ...(q.sub || [])] })) };
 const inClips = (c, t) => c.end != null && clipsOf(c).some(([a, b]) => t >= a - 0.05 && t < b);   // giây t có thật sự nằm trong part không (không tính khúc đã bỏ ở giữa)
 // 2 part dùng chung bao nhiêu giây video (part ghép khúc ở xa chỉ tính các khúc của nó)
 const overlapOf = (c, d) => clipsOf(c).reduce((s, [a, b]) => s + clipsOf(d).reduce((u, [x, y]) => u + Math.max(0, Math.min(b, y) - Math.max(a, x)), 0), 0);
@@ -1326,7 +1345,7 @@ class TikTok {
     if (this.el.side.hidden) { this.el.side.hidden = false; let m = 0; try { m = +localStorage.getItem("tt-mini"); } catch {} this.setMini(!!m); }
     this._pvAt = null; this._pvUrl = null;
     this.cuts = (job.tt_cuts || []).map(c => { const x = cutOut(c); syncClips(x); return x; });
-    if (!(job.parts || []).length) this.cuts.sort(byMain);   // chưa xuất part nào -> xếp lại số theo khúc chính
+    if (!(job.parts || []).length) this.cuts = foldCuts(this.cuts).sort(byMain);   // chưa xuất part nào -> gộp đoạn gợi ý lồng nhau, xếp lại số
     this.removed = normRm(job.removed); this.rmA = null;   // các đoạn cắt bỏ hẳn khỏi video gốc
     this.selClip = -1;
     this.cur = this.cuts[this.cuts.length - 1] || null;
@@ -1350,7 +1369,7 @@ class TikTok {
     this.frame = { ...FRAME0, ...(job.frame || {}) }; this.toggleFrameEdit(false);
     this.resetHistory();   // mỗi video có lịch sử quay lại riêng
     clearTimeout(this._it);
-    this.hay = job.highlights || null; this.hayRun = job.tt_hl || ""; this.hayBusy = false; this.hayMsg = ""; this._hayOpen = null; this._hayCur = null;
+    this.hay = foldHay(job.highlights || null); this.hayRun = job.tt_hl || ""; this.hayBusy = false; this.hayMsg = ""; this._hayOpen = null; this._hayCur = null;
     this.renderHay(); this.pollHay();   // chỉ hỏi kết quả đã lưu, không gọi Claude
     if (IDEA_READY.includes(job.status) || (job.lines || []).length) this.loadIdeas(false);
   }
@@ -2143,7 +2162,7 @@ class TikTok {
   }
   gotHay(r) {
     clearTimeout(this._hayT); this.hayBusy = !!r.busy; this.hayMsg = r.error || r.msg || ""; this.hayNoSubs = !!r.no_subs;
-    if (r.result) this.hay = r.result;
+    if (r.result) this.hay = foldHay(r.result);
     this.renderHay();
     if (this.hayBusy) this._hayT = setTimeout(() => this.pollHay(), 2000);
     else if (this.hay && this.hay.run !== this.hayRun) this.newHay();
@@ -2154,12 +2173,13 @@ class TikTok {
     this.hayRun = this.hay.run;
     if (this.hay.items.length) this.placeHay(this.hay.items, true); else this.save();
   }
-  hayCut(id) { return this.cuts.find(c => c.hl === id); }
+  hayCut(it) { return this.cuts.find(c => c.hl && this.hayIds(it).includes(c.hl)); }
+  hayIds(it) { return it.ids || [it.id]; }   // đoạn đã gộp mang mã của mọi đoạn bên trong
   // part đã gửi xuất và chưa sửa gì -> không đụng tới
   isOut(c) { const p = this.partFor(c); return !!p && (["queued", "rendering"].includes(p.status) || this.sameCut(c, p)); }
   async placeHay(items, ask) {
     const id = this.job.id, tag = `${items.length} đoạn gợi ý`; let mode = "add";
-    items = items.filter(it => !this.hayCut(it.id)); if (!items.length) return;
+    items = items.filter(it => !this.hayCut(it)); if (!items.length) return;
     const out = this.cuts.filter(c => this.isOut(c)).length + this.history().length, draft = this.cuts.filter(c => !this.partFor(c)).length;
     if (ask && (this.cuts.length || out)) {
       mode = await askHay(`Timeline đang có ${this.cuts.length - this.cuts.filter(c => this.isOut(c)).length + out} part` + (out ? ` (${out} part đã xuất)` : "") + `. Đặt ${tag} thế nào?`, draft);
@@ -2177,7 +2197,7 @@ class TikTok {
   }
   // bấm thẻ: nhảy tới + chọn đúng part, mở thêm chi tiết (bấm lại thì thu gọn)
   pickHay(it) {
-    const c = this.hayCut(it.id), same = this._hayOpen === it.id; this._hayOpen = same && (!c || c === this.cur) ? null : it.id;
+    const c = this.hayCut(it), same = this._hayOpen === it.id; this._hayOpen = same && (!c || c === this.cur) ? null : it.id;
     if (c) { this.cur = c; this.selClip = -1; this._hayCur = c; this.render(); this.paintLines(); }
     if (this.v.player) this.v.player.peek((c ? clipsOf(c) : it.clips)[0][0]);
     this.drawTimeline();
@@ -2194,17 +2214,17 @@ class TikTok {
     const rng = cl => cl.length > 3 ? `${fmt(cl[0][0])}–${fmt(cl[cl.length - 1][1])} · ${cl.length} khúc` : cl.map(([a, b]) => `${fmt(a)}–${fmt(b)}`).join(" + ");
     const odd = cl => h.odd.filter(([a, b]) => cl.some(([x, y]) => Math.min(b, y) - Math.max(a, x) > 0.3));
     const old = has ? this.history() : [];
-    const card = it => { const c = this.hayCut(it.id), p = !c && old.find(x => x.hl === it.id), cl = c ? clipsOf(c) : p ? clipsOf(p) : it.clips, op = this._hayOpen === it.id, od = odd(cl);
+    const card = it => { const c = this.hayCut(it), p = !c && old.find(x => this.hayIds(it).includes(x.hl)), cl = c ? clipsOf(c) : p ? clipsOf(p) : it.clips, op = this._hayOpen === it.id, od = odd(cl);
       return `<div class="fdc ${c && c === this.cur ? "cur" : ""} ${c ? "" : "gone"}" data-id="${it.id}" style="${c ? `--pc:${this.color(c)}` : ""}">
         <div class="r1"><b>${c ? "パート" + this.num(c) : p ? `パート${p.n} · đã xuất` : "Chưa đặt"}</b><span>${rng(cl)}</span><em title="Điểm hay Claude chấm">${it.score}/10</em></div>
         <div>${esc(it.what)}</div>${od.length ? `<div class="lis">⚠ Cần nghe lại: phụ đề ${od.map(([a, b]) => `${fmt(a)}–${fmt(b)}`).join(", ")} có thể lệch giờ</div>` : ""}
-        ${op ? `<div class="fdx"><div><b>Vì sao hay</b>${esc(it.why)}</div>${it.ja ? `<div><b>Câu đắt nhất</b><span class="ja">${esc(it.ja)}</span>${esc(it.vi)}</div>` : ""}
-          <div><b>Cần biết trước</b>${esc(it.know || "Không cần")}</div><div><b>Độ dài</b>${dur(cl.reduce((s, [a, b]) => s + b - a, 0))} video gốc${cl.length > 1 ? `, ghép ${cl.length} khúc` : ""}</div></div>` : ""}
+        ${op ? `<div class="fdx">${it.sub ? `<div><b>Gồm cả</b>${it.sub.map(esc).join("<br>")}</div>` : ""}<div><b>Vì sao hay</b>${esc(it.why)}</div>${it.ja ? `<div><b>Câu đắt nhất</b><span class="ja">${esc(it.ja)}</span>${esc(it.vi)}</div>` : ""}
+          <div><b>Cần biết trước</b>${esc(it.know || "Không cần")}</div><div><b>Độ dài</b>${dur(cl.reduce((s, [a, b]) => s + b - a, 0))} video gốc${cl.length > 1 ? `, ghép ${cl.length} khúc` : ""}${it.sub && cl.reduce((s, [a, b]) => s + b - a, 0) > h.max ? `, dài hơn mức ${h.max} giây vì gộp các đoạn lồng nhau` : ""}</div></div>` : ""}
         ${c || p ? "" : `<button class="tbtn mini fdput" style="margin-top:6px">＋ Đặt lên timeline</button>`}</div>`; };
     const html = !h ? "" : (h.sum.length ? `<ul class="fdsum">${h.sum.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : "")
       + (h.odd.length ? `<div class="fdodd">⚠ Phụ đề có chỗ lệch giờ, bấm để nghe lại: ${h.odd.map(([a, b]) => `<a data-t="${a}">${fmt(a)}–${fmt(b)}</a>`).join(", ")}</div>` : "")
-      + (has ? (h.items.length > 1 && !h.items.some(it => this.hayCut(it.id) || old.some(x => x.hl === it.id)) ? `<button class="tbtn mini fdall" style="margin-top:12px">＋ Đặt cả ${h.items.length} đoạn lên timeline</button>` : "")
-        + `<div class="fdlist">${[...h.items].sort((a, b) => byMain(this.hayCut(a.id) || a, this.hayCut(b.id) || b)).map(card).join("")}</div>` : `<div class="fdmsg">Không thấy đoạn nào đủ hay trong video này.</div>`);
+      + (has ? (h.items.length > 1 && !h.items.some(it => this.hayCut(it) || old.some(x => this.hayIds(it).includes(x.hl))) ? `<button class="tbtn mini fdall" style="margin-top:12px">＋ Đặt cả ${h.items.length} đoạn lên timeline</button>` : "")
+        + `<div class="fdlist">${[...h.items].sort((a, b) => byMain(this.hayCut(a) || a, this.hayCut(b) || b)).map(card).join("")}</div>` : `<div class="fdmsg">Không thấy đoạn nào đủ hay trong video này.</div>`);
     if (html !== this._hayHtml) { const y = el.fd.scrollTop; el.fdres.innerHTML = ico(this._hayHtml = html); el.fd.scrollTop = y; this.winPos.show(); }
     el.fdres.hidden = !html;
     // chọn part trên timeline -> cuộn tới thẻ của part đó (chỉ cuộn trong cửa sổ)

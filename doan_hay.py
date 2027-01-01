@@ -26,7 +26,7 @@ CÁCH LÀM
 3. Mỗi đoạn phải tự hiểu được khi người xem CHỈ xem riêng đoạn đó: mở đầu có bối cảnh (đang nói về ai, chuyện gì), rồi tới câu đắt, và có câu kết ý. Không bắt đầu giữa câu, không dừng khi ý chưa xong.
 4. Nếu câu cho biết bối cảnh nằm ở xa đoạn chính thì thêm nó thành một khúc riêng đứng trước khúc chính (khúc bối cảnh ngắn, khoảng 5–20 giây). Bối cảnh nằm ngay trong đoạn chính rồi thì chỉ dùng 1 khúc.
 5. Bỏ chào hỏi, quảng cáo, nhắc đăng ký kênh, nói lan man.
-6. Các đoạn không dùng chung câu nào với nhau.
+6. Các đoạn không dùng chung câu nào với nhau và KHÔNG lồng nhau: không có đoạn nào nằm giữa 2 khúc của đoạn khác. Nếu bối cảnh ở xa mà ở giữa có một đoạn hay khác thì bỏ khúc bối cảnh đó, mở đầu khúc chính bằng câu tự hiểu được.
 7. Số đoạn tuỳ nội dung, tối đa {max_parts}. Chỉ chọn đoạn thật sự hay (từ 6 điểm trở lên); ít đoạn hay thì trả ít, không có thì để danh sách trống. Không chọn cho đủ số.
 
 ĐỘ DÀI: mỗi đoạn từ {lo} đến {hi} giây, tính tổng các khúc. Độ dài 1 khúc = giây bắt đầu của câu ngay sau câu cuối trừ giây bắt đầu của câu đầu. Tự tính lại từng đoạn trước khi trả lời; ngắn quá thì nới thêm câu bối cảnh hoặc câu kết, dài quá thì bỏ bớt phần lan man ở hai đầu.
