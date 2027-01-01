@@ -85,7 +85,11 @@ BƯỚC 3 — Chia part (giống hệt tool cũ)
   ⭐ tên + họ là ai ngay dưới ô tiêu đề. AI có thể nhầm người trùng tên -> xem lại trước khi dùng.
 - Phát video, bấm phím 1 / 2 / 3 ở chỗ bắt đầu part (tự đặt cuối sau 40 giây). Shift+số = đặt cuối.
   ← → tua 1 giây (Shift 5 giây). Space phát/dừng. Kéo khối màu trên timeline để dời / chỉnh.
-- Hoặc ⟦ ⟧ ở từng câu phụ đề, hoặc ô Nhập nhanh (vd 4:08 +50, 6:45-7:35).
+- Hoặc ⟦ ⟧ ở từng câu phụ đề, hoặc phím [ ] tại chỗ đang xem:
+    + Đang chọn 1 part -> [ chỉ dời điểm đầu, ] chỉ dời điểm cuối của part đó, không tạo part mới.
+    + Chưa chọn part nào -> [ tạo part mới. Bấm Esc để bỏ chọn part đang chọn.
+- Phím Delete: xoá part đang chọn. Part đã tách nhiều khúc mà đang chọn 1 khúc thì chỉ xoá khúc đó.
+  Ctrl+Z lấy lại được. File part đã xuất không bị xoá.
 - title1, màu hộp, chữ trắng/đen, font, cỡ khung: như cũ.
 - Màu khung tiêu đề nhớ RIÊNG TỪNG KÊNH: đổi màu ở 1 video thì các video mới của kênh đó mở ra là màu ấy, không lẫn
   sang kênh khác. Video đã lưu / đã xuất trước đó giữ nguyên màu của nó. Kênh mới tinh thì dùng màu gần nhất.
@@ -94,8 +98,9 @@ PHÍM TẮT — bấm  ⌨ Phím tắt  (góc trên trang, hoặc link "⌨ đ�
 - Bấm vào ô phím của thao tác -> bấm phím / tổ hợp (Ctrl, Shift, Alt + phím) muốn gán -> Lưu.
   Esc = huỷ, Backspace = bỏ phím. Gán phím đang thuộc thao tác khác -> phím chuyển sang, thao tác kia thành "chưa gán".
 - Mặc định:  1 2 3 đặt đầu part · Shift+1/2/3 đặt cuối · E xuất part · N cắt tiếp 3 part sau
+             [ ] dời đầu / cuối part đang chọn · Delete xoá part (hoặc khúc) đang chọn · Esc bỏ chọn
              Space phát/dừng · ← → tua 1s · Shift+← → tua 5s
-             C bật/tắt hộp che · V chỉnh khung che trên video · B đổi làm mờ / hộp màu · [ ] đầu / cuối đoạn che
+             C bật/tắt hộp che · V chỉnh khung che trên video · B đổi làm mờ / hộp màu · Alt+[ Alt+] đầu / cuối đoạn che
              S bật/tắt phụ đề Nhật · P đổi vị trí phụ đề · = / - thu phóng video ±5%
 - Bấm phím tắt hiện thông báo nhỏ ở cuối màn hình. Phím tắt không chạy khi đang gõ chữ trong ô nhập.
 - Phím tắt lưu trong data\settings.json -> đóng gói kiểu 2 (chuyển sang máy của mình) thì giữ; kiểu 1 (gửi người khác) về mặc định.

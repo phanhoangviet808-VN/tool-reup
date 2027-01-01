@@ -1287,6 +1287,8 @@ class TikTok {
   record() {
     if (this._restoring || this._last == null) return;
     const s = this.snap(); if (s === this._last) return;
+    const core = x => x.replace(/"cur":-?\d+/, "");
+    if (core(s) === core(this._last)) { this._last = s; return; }   // chỉ bấm chọn part khác: không tính là 1 thao tác quay lại
     const a = document.activeElement, typing = !!a && this.el.box.contains(a) && a.matches("input[type=text], input[type=number], textarea");
     const now = Date.now();
     if (!(typing && now - this._lastTyping < 1500)) {
@@ -1368,19 +1370,48 @@ class TikTok {
     const L = this.v.lines; return Math.max(this.job?.duration || 0, L.length ? L[L.length - 1].end : 0, ...this.cuts.map(c => c.end || 0), 1); }
   defLen() { return Math.max(0, parseFloat(this.el.deflen.value) || 0); }
 
-  /* ----- đặt điểm cắt ----- */
+  /* ----- đặt điểm cắt (phím [ ] và nút ⟦ ⟧ ở câu phụ đề) ----- */
+  // [ : đang chọn 1 part -> chỉ dời điểm đầu, giữ nguyên điểm cuối; chưa chọn part nào -> tạo part mới. Trả về câu báo cho người dùng.
   mark(kind, t) {
-    if (!this.job) return;
+    if (!this.job) return "";
     t = Math.max(0, Math.round(t * 10) / 10);
-    const def = this.defLen(), c = this.cur;
+    const def = this.defLen(), c = this.cur && this.cuts.includes(this.cur) ? this.cur : null;
+    let msg;
     if (kind === "s") {
-      if (c && c.end == null) c.start = t;
-      else { this.cur = { start: t, end: def ? t + def : null }; this.cuts.push(this.cur); }
+      if (c && c.end != null && t >= c.end) { const m = "Điểm đầu phải trước điểm cuối"; this.say(m + ". Muốn tạo part mới thì bấm Esc để bỏ chọn part này trước."); return m; }
+      if (c) { const k = clipsOf(c).length; this.setStart(c, t); msg = `đầu part → ${fmtC(t)}` + (k > clipsOf(c).length ? `, bỏ ${k - clipsOf(c).length} khúc nằm trước đó` : ""); }
+      else { this.cur = { start: t, end: def ? t + def : null }; this.cuts.push(this.cur); msg = `part mới từ ${fmtC(t)}`; }
     } else {
-      if (c && t > c.start) c.end = t;
-      else { this.cur = { start: Math.max(0, t - (def || 30)), end: t }; this.cuts.push(this.cur); }
+      if (c && t > c.start) { c.end = t; msg = `cuối part → ${fmtC(t)}`; }
+      else { this.cur = { start: Math.max(0, t - (def || 30)), end: t }; this.cuts.push(this.cur); msg = `part mới tới ${fmtC(t)}`; }
     }
     this.changed();
+    return `パート${this.num(this.cur)}: ${msg}`;
+  }
+  // dời điểm đầu của part tới t. Part nhiều khúc: bỏ phần nằm trước t, khúc sớm nhất còn lại bắt đầu đúng ở t, các khúc khác giữ nguyên
+  setStart(c, t) {
+    if (c.clips) {
+      c.clips = c.clips.map(([a, b]) => [Math.max(a, t), b]).filter(([a, b]) => b - a >= 0.2);
+      if (!c.clips.length) c.clips = [[t, c.end]];
+      c.clips.reduce((m, x) => x[0] < m[0] ? x : m)[0] = t;
+      c._s = t;
+    }
+    c.start = t;
+  }
+  // phím Delete: đang chọn 1 khúc của part nhiều khúc -> bỏ khúc đó; không chọn khúc nào -> xoá cả part đang chọn (file đã xuất vẫn còn)
+  delSel() {
+    const c = this.cur && this.cuts.includes(this.cur) ? this.cur : null;
+    if (!c) return "Chưa chọn part nào để xoá";
+    if (c.clips && c.clips[this.selClip]) { const k = this.selClip + 1; this.delClip(this.selClip); return `🗑 Đã bỏ khúc ${k} (Ctrl+Z để lấy lại)`; }
+    const n = this.num(c);
+    this.cuts = this.cuts.filter(x => x !== c); this.cur = null; this.selClip = -1; this.changed();
+    return `🗑 Đã xoá パート${n} (Ctrl+Z để lấy lại)`;
+  }
+  // Esc: bỏ chọn khúc, rồi bỏ chọn part -> phím [ lại tạo part mới
+  deselect() {
+    if (!this.cur) return false;
+    if (this.cur.clips && this.selClip >= 0) this.selClip = -1; else this.cur = null;
+    this.render(); this.paintLines(); this.drawTimeline(); return true;
   }
 
   // phím 1/2/3: đặt đầu part đó tại vị trí đang xem (giữ độ dài); Shift: đặt điểm cuối
@@ -1980,7 +2011,7 @@ class TikTok {
     let mode = "seek", c = null, off = 0, len = 0;
     if (segEl) { c = this.cuts[+segEl.dataset.i]; const hd = e.target.closest(".h");
       mode = hd ? hd.dataset.h : "move"; off = tAt(e) - c.start; len = (c.end ?? c.start + 1) - c.start; this.cur = c; }
-    const wasPlaying = this.v.isPlaying(); if (mode !== "seek" && wasPlaying) this.v.pause();
+    const s0 = c && c.start, wasPlaying = this.v.isPlaying(); if (mode !== "seek" && wasPlaying) this.v.pause();
     this.drag = true; this.el.inner.setPointerCapture(e.pointerId);
     const P = this.v.player, scrub = t => (P.scrub || P.peek)(t);
     let raf = 0;   // vẽ lại timeline tối đa 1 lần mỗi khung hình màn hình (chuột có thể báo >100 lần/giây)
@@ -2001,6 +2032,7 @@ class TikTok {
       this.drag = false;
       const t = mode === "seek" ? Math.round(tAt(ev) * 10) / 10 : mode === "end" ? Math.max(c.start, c.end - 2) : c.start;
       P.peek(t);   // thả chuột: tua chính xác (video YouTube: tải luôn chỗ đó)
+      if (mode === "move" && c.start === s0) this.selClip = -1;   // bấm vào khối (không kéo) = chọn cả part
       if (mode !== "seek") this.changed();
       if (!this.v.isPlaying()) this.preview(t);   // ảnh xem trước chỉ lấy 1 lần khi thả chuột
     };
@@ -2055,11 +2087,13 @@ const HK_ACTIONS = [
   ["p1e", "Đặt CUỐI パート1", "Shift+Digit1", "Chia part"],
   ["p2e", "Đặt CUỐI パート2", "Shift+Digit2", "Chia part"],
   ["p3e", "Đặt CUỐI パート3", "Shift+Digit3", "Chia part"],
+  ["markS", "Dời ĐẦU part đang chọn tới chỗ đang xem (chưa chọn part nào: tạo part mới)", "BracketLeft", "Chia part"],
+  ["markE", "Dời CUỐI part đang chọn tới chỗ đang xem", "BracketRight", "Chia part"],
   ["export", "Xuất part", "KeyE", "Chia part"],
   ["next", "➕ Cắt tiếp 3 part sau", "KeyN", "Chia part"],
   ["cutrm", "✂ Cắt bỏ đoạn khỏi video: bấm ở đầu đoạn, bấm lần nữa ở cuối đoạn (Esc = huỷ)", "KeyD", "Chia part"],
   ["split", "✂ Tách đoạn tại chỗ đang xem (cắt ghép trong part)", "Ctrl+KeyB", "Chia part"],
-  ["delclip", "🗑 Bỏ đoạn đang chọn khỏi part", "Delete", "Chia part"],
+  ["delclip", "🗑 Xoá part đang chọn (đang chọn 1 khúc trong part thì chỉ xoá khúc đó)", "Delete", "Chia part"],
   ["undo", "↶ Quay lại 1 thao tác trước", "Ctrl+KeyZ", "Chia part"],
   ["redo", "↷ Làm lại thao tác vừa quay lại", "Ctrl+KeyY", "Chia part"],
   ["play", "Phát / dừng", "Space", "Xem video"],
@@ -2070,8 +2104,8 @@ const HK_ACTIONS = [
   ["cvOn", "Bật / tắt hộp che phụ đề gốc", "KeyC", "Che phụ đề gốc"],
   ["cvEdit", "Chỉnh khung che trên video (bật / xong)", "KeyV", "Che phụ đề gốc"],
   ["cvKind", "Đổi kiểu che: làm mờ ↔ hộp màu", "KeyB", "Che phụ đề gốc"],
-  ["cvS", "Đoạn che: đặt ĐẦU tại đây", "BracketLeft", "Che phụ đề gốc"],
-  ["cvE", "Đoạn che: đặt CUỐI tại đây", "BracketRight", "Che phụ đề gốc"],
+  ["cvS", "Đoạn che: đặt ĐẦU tại đây", "Alt+BracketLeft", "Che phụ đề gốc"],
+  ["cvE", "Đoạn che: đặt CUỐI tại đây", "Alt+BracketRight", "Che phụ đề gốc"],
   ["subOn", "Bật / tắt phụ đề tiếng Nhật", "KeyS", "Phụ đề & khung hình"],
   ["subPos", "Đổi vị trí phụ đề (lần lượt 4 kiểu)", "KeyP", "Phụ đề & khung hình"],
   ["zoomIn", "Thu phóng video +5%", "Equal", "Phụ đề & khung hình"],
@@ -2093,26 +2127,31 @@ function keyName(c) {
   if (!c) return "";
   const nm = { Space: "Space", ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓", BracketLeft: "[", BracketRight: "]",
     Equal: "=", Minus: "-", Comma: ",", Period: ".", Slash: "/", Semicolon: ";", Quote: "'", Backquote: "`", Backslash: "\\",
-    Enter: "Enter", Tab: "Tab", Delete: "Delete", Home: "Home", End: "End", PageUp: "PgUp", PageDown: "PgDn" };
+    Enter: "Enter", Tab: "Tab", Escape: "Esc", Delete: "Delete", Home: "Home", End: "End", PageUp: "PgUp", PageDown: "PgDn" };
   return c.split("+").map(p => nm[p] || p.replace(/^Key/, "").replace(/^Digit/, "")).join(" + ");
 }
 function renderKeyHints() {
   const k = id => `<kbd>${esc(keyName(hotkeys[id]) || "—")}</kbd>`;
   document.querySelectorAll(".tl-hint").forEach(h => { h.innerHTML = ico(
-    `${k("p1s")}${k("p2s")}${k("p3s")} đặt đầu part · ${k("p1e")} đặt cuối · ${k("export")} xuất · ${k("next")} cắt tiếp · ${k("undo")} quay lại · kéo khối màu để dời, kéo mép để chỉnh · ` +
+    `${k("p1s")}${k("p2s")}${k("p3s")} đặt đầu part · ${k("p1e")} đặt cuối · ${k("markS")}${k("markE")} dời đầu / cuối part đang chọn · ${k("delclip")} xoá part / khúc đang chọn · ${k("export")} xuất · ${k("next")} cắt tiếp · ${k("undo")} quay lại · kéo khối màu để dời, kéo mép để chỉnh · ` +
     `${k("back1")}${k("fwd1")} tua 1s · ${k("play")} phát/dừng · ${k("cvOn")} hộp che · ${k("cvEdit")} chỉnh khung che · ` +
     `<a href="#" class="folder-link hkopen" style="font-size:11px">⌨ đổi phím tắt</a> · vạch xám dưới cùng = chỗ có lời thoại`); });
 }
 document.addEventListener("click", e => { if (e.target.closest(".hkopen")) { e.preventDefault(); openHotkeys(); } });
 // phím mặc định của thao tác MỚI thêm mà anh đã gán cho thao tác khác -> thao tác mới để "chưa gán", không giành phím
-const mergeHk = k => { const out = { ...HK_DEFAULT, ...k }, used = new Set(Object.values(k || {}).filter(Boolean));
+// bản trước [ ] là đầu / cuối đoạn che phụ đề gốc; giờ là đầu / cuối part, đoạn che chuyển sang Alt+[ Alt+]
+const moveHk = k => { k = { ...k };
+  for (const [mark, cv, key] of [["markS", "cvS", "BracketLeft"], ["markE", "cvE", "BracketRight"]])
+    if (!(mark in k) && k[cv] === key) k[cv] = Object.values(k).includes("Alt+" + key) ? "" : "Alt+" + key;
+  return k; };
+const mergeHk = k => { k = moveHk(k); const out = { ...HK_DEFAULT, ...k }, used = new Set(Object.values(k || {}).filter(Boolean));
   for (const id of Object.keys(HK_DEFAULT)) if (!(id in (k || {})) && used.has(out[id])) out[id] = "";
   return out; };
 fetch("/api/hotkeys").then(r => r.json()).then(k => { hotkeys = mergeHk(k); renderKeyHints(); }).catch(() => {});
 
 let kbT = null;
 function kbToast(combo, text) {
-  const el = $("kbtoast"); el.innerHTML = `<kbd>${esc(keyName(combo))}</kbd>${ico(esc(text))}`; el.style.opacity = 1;
+  const el = $("kbtoast"); el.innerHTML = `${combo ? `<kbd>${esc(keyName(combo))}</kbd>` : ""}${ico(esc(text))}`; el.style.opacity = 1;
   clearTimeout(kbT); kbT = setTimeout(() => { el.style.opacity = 0; }, 1300);
 }
 
@@ -2135,9 +2174,8 @@ function runAction(id, v, combo) {
       kbToast(combo, r === "start" ? `✂ Đầu đoạn cắt bỏ ${fmtC(t())} — tua tới cuối đoạn rồi bấm lại` : r === "done" ? "✂ Đã cắt bỏ đoạn (Ctrl+Z để lấy lại)" : "Đoạn quá ngắn"); return; }
     case "split":
       if (tt.splitAt(t())) kbToast(combo, `✂ Đã tách tại ${fmtC(t())}`); else kbToast(combo, tt.msg || "Không tách được ở đây"); return;
-    case "delclip":
-      if (tt.cur && tt.cur.clips && tt.selClip >= 0) { tt.delClip(tt.selClip); kbToast(combo, "🗑 Đã bỏ đoạn (Ctrl+Z để lấy lại)"); }
-      else kbToast(combo, "Chọn 1 đoạn ở thanh đoạn dưới timeline trước (tách part bằng ✂ trước)"); return;
+    case "markS": case "markE": kbToast(combo, tt.mark(id === "markS" ? "s" : "e", t())); return;
+    case "delclip": kbToast(combo, tt.delSel()); return;
     case "undo":
       kbToast(combo, tt.undo() ? `↶ Đã quay lại 1 thao tác (còn ${tt.undoStack.length} lần quay lại)` : "Không còn thao tác nào để quay lại"); return;
     case "redo":
@@ -2172,6 +2210,7 @@ document.addEventListener("keydown", e => {
   const v = activeViewer || viewers.find(x => x.isPlaying()) || viewers.find(x => x.openId);
   if (!v || !v.openId || !v.player) return;
   e.preventDefault();
+  if (e.repeat && id === "delclip") return;   // giữ phím Delete không xoá liên tiếp
   if (tg && tg.blur && tg.closest("input, button")) tg.blur();   // thanh kéo / nút đang chọn không ăn mất phím lần sau
   runAction(id, v, combo);
 });
@@ -2196,10 +2235,12 @@ $("hkList").onclick = e => {
   const b = e.target.closest("[data-hk]"); if (b) { hkWait = hkWait === b.dataset.hk ? null : b.dataset.hk; renderHkList(); return; }
   const d = e.target.closest("[data-hkdef]"); if (d) { setDraftKey(d.dataset.hkdef, HK_DEFAULT[d.dataset.hkdef]); }
 };
-// Esc: huỷ đánh dấu cắt bỏ đoạn đang dở
+// Esc: huỷ đánh dấu cắt bỏ đoạn đang dở; không có thì bỏ chọn khúc / part đang chọn
 document.addEventListener("keydown", e => {
   if (e.code !== "Escape" || !$("hkModal").hidden) return;
-  if (viewers.some(v => v.tt && v.tt.cutCancel())) e.preventDefault();
+  if (viewers.some(v => v.tt && v.tt.cutCancel())) { e.preventDefault(); return; }
+  if (onDang() || e.repeat || document.fullscreenElement || e.target.closest?.("input:not([type=range]):not([type=checkbox]), textarea, select")) return;
+  const v = activeViewer || viewers[0]; if (v && v.openId && v.tt.deselect()) kbToast("Escape", v.tt.cur ? "Đã bỏ chọn khúc" : "Đã bỏ chọn part");
 });
 function setDraftKey(id, combo) {
   // phím đã gán cho thao tác khác -> chuyển sang thao tác này, thao tác kia thành "chưa gán"
@@ -2255,7 +2296,7 @@ class Viewer {
             <span class="sp"></span>
             <label><input type="checkbox" class="follow" checked> Tự chạy theo video</label>
           </div>
-          <div class="cols"><span>Thời gian</span><span>Tiếng Nhật<button class="redo" title="Lấy lại phụ đề, chia câu và dịch lại từ đầu" hidden>↻ Làm lại</button></span><span>Tiếng Việt</span><span title="⟦ bắt đầu part ở câu này · ⟧ kết thúc ở câu này">Cắt</span></div>
+          <div class="cols"><span>Thời gian</span><span>Tiếng Nhật<button class="redo" title="Lấy lại phụ đề, chia câu và dịch lại từ đầu" hidden>↻ Làm lại</button></span><span>Tiếng Việt</span><span title="⟦ dời đầu part đang chọn tới câu này (chưa chọn part nào: tạo part mới) · ⟧ kết thúc ở câu này">Cắt</span></div>
           <div class="list"></div>
         </div>
       </div>`);
@@ -2274,7 +2315,7 @@ class Viewer {
       const i = +row.dataset.i;
       const mk = e.target.closest("[data-mk]");
       if (mk) { const l = this.lines[i];
-        this.tt.mark(mk.dataset.mk, mk.dataset.mk === "s" ? l.start - 0.2 : l.end + 0.2); return; }
+        kbToast("", this.tt.mark(mk.dataset.mk, mk.dataset.mk === "s" ? l.start - 0.2 : l.end + 0.2)); return; }
       if (this.player) this.player.seek(this.lines[i].start); this.highlight(i, true); };
     this.el.jump.onkeydown = e => {
       if (e.key !== "Enter") return;
@@ -2503,7 +2544,7 @@ class Viewer {
     this.el.jp.textContent = ""; this.el.vi.textContent = "";
     this.el.list.innerHTML = this.lines.length ? this.lines.map((l, i) =>
       `<div class="line" data-i="${i}"><span class="t">${fmt(l.start)}</span><span class="jp">${esc(l.ja || l.src || "")}</span><span class="vi">${esc(l.vi)}</span>` +
-      `<span class="mk"><button data-mk="s" title="Bắt đầu part ở câu này">⟦</button><button data-mk="e" title="Kết thúc part ở câu này">⟧</button></span>${noteHtml(l)}</div>`
+      `<span class="mk"><button data-mk="s" title="Dời đầu part đang chọn tới câu này. Chưa chọn part nào thì tạo part mới">⟦</button><button data-mk="e" title="Kết thúc part ở câu này">⟧</button></span>${noteHtml(l)}</div>`
     ).join("") : `<div class="empty">${job.no_subs
         ? `Video này chọn <b>không tạo phụ đề</b> (đã có phụ đề sẵn) — vẫn cắt part bình thường.<br><br>
            <button class="tbtn" onclick="setSubs('${job.id}', true)">${icon("sub")} Tạo phụ đề Nhật + Việt cho video này</button>`
